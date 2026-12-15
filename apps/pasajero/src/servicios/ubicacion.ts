@@ -1,4 +1,11 @@
 import { create } from 'zustand';
+import {
+  ESPERA_MAXIMA_MS,
+  PRECISION_OBJETIVO_M,
+  REFINAR_MS,
+  elegirMejorLectura,
+  type Lectura,
+} from '@transportaya/ui';
 
 /** Plaza de Bolívar de Manizales: punto de partida cuando no tenemos la ubicación del pasajero. */
 export const CENTRO_MANIZALES = { lat: 5.0689, lng: -75.5174 };
@@ -23,23 +30,52 @@ export const useUbicacion = create<Ubicacion>((set, get) => ({
     }
     set({ estado: 'buscando' });
     await new Promise<void>((resolver) => {
-      navigator.geolocation.getCurrentPosition(
-        (g) => {
+      const lecturas: Lectura[] = [];
+      let vigilancia: number | null = null;
+      let refinar: ReturnType<typeof setTimeout> | null = null;
+      let terminado = false;
+
+      // Se queda con la lectura más precisa: la primera de un teléfono suele ser de WiFi o antenas, con error de
+      // cientos de metros, y las siguientes (ya con satélites) son mucho mejores.
+      const terminar = (error?: GeolocationPositionError) => {
+        if (terminado) return;
+        terminado = true;
+        clearTimeout(limite);
+        if (refinar) clearTimeout(refinar);
+        if (vigilancia !== null) navigator.geolocation.clearWatch(vigilancia);
+        const mejor = elegirMejorLectura(lecturas);
+        if (mejor) {
           set({
-            posicion: {
-              lat: g.coords.latitude,
-              lng: g.coords.longitude,
-              precisionM: g.coords.accuracy,
-            },
+            posicion: { lat: mejor.lat, lng: mejor.lng, precisionM: mejor.precisionM },
             estado: 'ok',
           });
-          resolver();
+        } else {
+          set({
+            estado: error?.code === error?.PERMISSION_DENIED ? 'sin_permiso' : 'no_disponible',
+          });
+        }
+        resolver();
+      };
+
+      const limite = setTimeout(() => terminar(), ESPERA_MAXIMA_MS);
+      vigilancia = navigator.geolocation.watchPosition(
+        (g) => {
+          lecturas.push({
+            lat: g.coords.latitude,
+            lng: g.coords.longitude,
+            precisionM: g.coords.accuracy,
+            t: g.timestamp,
+          });
+          const mejor = elegirMejorLectura(lecturas);
+          if ((mejor?.precisionM ?? Number.POSITIVE_INFINITY) <= PRECISION_OBJETIVO_M) terminar();
+          else refinar ??= setTimeout(() => terminar(), REFINAR_MS);
         },
         (e) => {
-          set({ estado: e.code === e.PERMISSION_DENIED ? 'sin_permiso' : 'no_disponible' });
-          resolver();
+          // Sin permiso no hay nada que esperar; cualquier otro error puede pasar mientras el GPS arranca.
+          if (e.code === e.PERMISSION_DENIED) terminar(e);
         },
-        { enableHighAccuracy: true, timeout: 10_000, maximumAge: 30_000 },
+        // maximumAge 0: nada de ubicaciones guardadas de hace rato
+        { enableHighAccuracy: true, maximumAge: 0, timeout: ESPERA_MAXIMA_MS },
       );
     });
   },

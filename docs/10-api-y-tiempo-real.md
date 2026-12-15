@@ -65,8 +65,8 @@ Todas las rutas requieren el rol `pasajero` (el celular entra con `app: "pasajer
 | GET | `/v1/pasajero/lugares/buscar?q=&lat=&lng=` | Lugares y direcciones (`Cra 23 # 62-14`) y destinos recientes |
 | GET | `/v1/pasajero/lugares/inversa?lat=&lng=` | Nombre del punto del mapa |
 | GET | `/v1/pasajero/rutas` | Destinos con tarifa fija y su precio `solo_ida` / `ida_y_vuelta` |
-| POST | `/v1/pasajero/cotizaciones` | Precio por categoría (rango), recargos, dinámica y ETA; o la tarifa fija de una ruta. Con `programadoPara` cotiza una reserva; si la persona pertenece a una empresa, cada opción trae `corporativo: {permitido, codigo, detalle}` |
-| POST | `/v1/pasajero/viajes` | Crear el viaje desde una cotización vigente, con PIN; con `usarPuntos: true` aparta puntos para pagar parte (`SIN_PUNTOS`, `PUNTOS_NO_APLICA`); empieza a buscar conductor (o queda reservado). `metodoPago` puede ser `corporativo`, con `centroCostoId` y `motivo`: la política y el contrato se comprueban otra vez aquí |
+| POST | `/v1/pasajero/cotizaciones` | Precio por categoría (rango), recargos, dinámica y ETA; o la tarifa fija de una ruta. La cotización urbana trae `ruta {fuente: 'calles'|'estimada', trazo}`: con motor de rutas (`OSRM_URL`) la distancia es la real por las calles y `trazo` es el recorrido [lat, lng] para dibujarlo; sin él, `fuente: 'estimada'` y `trazo` vacío. Con `programadoPara` cotiza una reserva; si la persona pertenece a una empresa, cada opción trae `corporativo: {permitido, codigo, detalle}` |
+| POST | `/v1/pasajero/viajes` | Crear el viaje desde una cotización vigente, con PIN; con `usarPuntos: true` aparta puntos para pagar parte (`SIN_PUNTOS`, `PUNTOS_NO_APLICA`); empieza a buscar conductor (o queda reservado). `metodoPago` es `efectivo`, `transferencia`, `tarjeta` o `corporativo` (con `centroCostoId` y `motivo`: la política y el contrato se comprueban otra vez aquí). Con `transferencia`, el viaje terminado y con pago pendiente trae `transferirA {titular, tipo, valor, banco}`: la llave del conductor, solo para ese pasajero |
 | GET | `/v1/pasajero/viaje-actual` | El viaje activo, o el que acaba de terminar y falta calificar |
 | GET | `/v1/pasajero/viajes[?estado=&antes=]` · `/{id}` · `/{id}/recibo` | Historial, detalle y recibo con cada concepto del precio |
 | POST | `/v1/pasajero/viajes/{id}/cancelar` | Cancelar (gratis al buscar y 2 min tras la asignación; después, tarifa de cancelación) |
@@ -115,7 +115,7 @@ Todas las rutas requieren el rol `conductor`. Los errores siguen RFC 9457 con un
 | POST | `/v1/conductor/viajes/{id}/llegue` | Marcar llegada (solo a menos de 150 m de la recogida) |
 | POST | `/v1/conductor/viajes/{id}/iniciar` | Iniciar viaje (con PIN si el pasajero lo eligió) |
 | POST | `/v1/conductor/viajes/{id}/finalizar` | Finalizar con las mediciones del taxímetro (`distanciaM`, `tiempoDetenidoS`, `duracionS`); el servidor las compara con la trayectoria que recibió, aplica la tarifa y registra el dinero |
-| POST | `/v1/conductor/viajes/{id}/efectivo-recibido` | Confirmar el efectivo recibido (si fue menos, queda deuda del pasajero y un caso de soporte) |
+| POST | `/v1/conductor/viajes/{id}/efectivo-recibido` | Confirmar lo recibido en un cobro directo, sea **efectivo o transferencia** (si fue menos, queda deuda del pasajero y un caso de soporte) |
 | POST | `/v1/conductor/viajes/{id}/cancelar` | Cancelar con motivo (pasajero ausente solo tras 5 min en sitio) |
 | POST | `/v1/conductor/viajes/{id}/calificacion` | Calificar al pasajero |
 | POST | `/v1/conductor/sos` | Alerta de emergencia a la torre de control |
@@ -226,6 +226,7 @@ Los eventos son **avisos**: al reconectar, el cliente vuelve a pedir el estado p
 | `viaje:estado` | Pasajero, conductor, operación | Nuevo estado del viaje y datos relevantes (conductor asignado, precio final...) |
 | `viaje:ubicacion_conductor` | Pasajero, enlace compartido | Posición, rumbo y ETA actualizado |
 | `viaje:mensaje` | Pasajero, conductor | Mensaje de chat |
+| `viaje:pago` | Pasajero | `{viajeId, estadoPago: 'pagado' \| 'fallido'}`: el conductor confirmó lo que recibió en un cobro directo (efectivo o transferencia) |
 | `puntos:ganados` | Pasajero, conductor | `{puntos, motivo: 'invitado_viajo' \| 'bienvenida', saldo}`: se entregaron puntos del programa de referidos |
 | `oferta:nueva` | Conductor | Datos de la oferta y hora de expiración |
 | `oferta:retirada` | Conductor | El pasajero canceló o expiró |

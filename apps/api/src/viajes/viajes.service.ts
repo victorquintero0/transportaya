@@ -445,7 +445,11 @@ export class ViajesService {
 
       await tx.insert(pago).values({
         viajeId: v.id,
-        tipo: directo ? (v.metodoPago === 'transferencia' ? 'transferencia' : 'efectivo') : 'electronico',
+        tipo: directo
+          ? v.metodoPago === 'transferencia'
+            ? 'transferencia'
+            : 'efectivo'
+          : 'electronico',
         monto: aPagar,
         estado: estadoPago,
         claveIdempotencia: `viaje:${v.id}:cobro`,
@@ -546,8 +550,10 @@ export class ViajesService {
 
   /** El conductor confirma cuánto efectivo recibió (RN-055). Si recibió menos, queda una deuda del pasajero y un ticket. */
   async efectivoRecibido(conductorId: string, viajeId: string, monto: number) {
-    return this.bd.db.transaction(async (tx) => {
+    let pasajeroDelViaje = '';
+    const resultado = await this.bd.db.transaction(async (tx) => {
       const { v } = await this.cargar(conductorId, viajeId, tx);
+      pasajeroDelViaje = v.pasajeroId;
       if (v.estado !== 'finalizado' || !esPagoDirecto(v.metodoPago))
         throw conflicto(
           'ESTADO_INVALIDO',
@@ -589,6 +595,12 @@ export class ViajesService {
       });
       return { completo, faltante: completo ? 0 : total - monto };
     });
+    // El pasajero está mirando «transfiere a…»: que se entere al instante de que ya quedó pagado (o de que faltó algo).
+    this.eventos.aPasajero(pasajeroDelViaje, 'viaje:pago', {
+      viajeId,
+      estadoPago: resultado.completo ? 'pagado' : 'fallido',
+    });
+    return resultado;
   }
 
   /**
@@ -639,12 +651,11 @@ export class ViajesService {
             totalCarrera: tarifaCancelacion,
             comision,
             comisionPb: COMISION_PUNTOS_BASICOS[ambito],
-            estadoPago:
-              esPagoDirecto(v.metodoPago)
-                ? 'pendiente'
-                : v.metodoPago === 'corporativo' || this.config.SIMULADOR
-                  ? 'pagado'
-                  : 'pendiente',
+            estadoPago: esPagoDirecto(v.metodoPago)
+              ? 'pendiente'
+              : v.metodoPago === 'corporativo' || this.config.SIMULADOR
+                ? 'pagado'
+                : 'pendiente',
             descuentoCorporativo: await descuentoDeEmpresa(tx, v.empresaId, tarifaCancelacion),
           })
           .where(eq(viaje.id, v.id));

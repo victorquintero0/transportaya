@@ -14,6 +14,8 @@ interface Props {
   buscando?: boolean;
   /** Trazo punteado entre dos puntos (conductor → recogida, recogida → destino). */
   ruta?: { desde: Punto; hasta: Punto } | null;
+  /** Recorrido real por las calles; si viene, se dibuja en lugar del trazo punteado. */
+  trazo?: Punto[] | null;
   etiquetaDestino?: string;
   /** Espacio que tapa una hoja inferior, para que los puntos no queden debajo de ella. */
   reservaInferior?: number;
@@ -43,6 +45,7 @@ export function Mapa({
   yo,
   buscando = false,
   ruta,
+  trazo,
   etiquetaDestino,
   reservaInferior = 0,
   reservaSuperior = 0,
@@ -68,8 +71,11 @@ export function Mapa({
   // Se proyecta sobre el área libre (sin lo que tapan las hojas); luego se desplaza hacia abajo lo que tapa lo de arriba.
   const libre = Math.max(160, tam.h - reservaInferior - reservaSuperior);
   const puntos = useMemo(
-    () => [origen, destino, conductor, yo, ruta?.desde, ruta?.hasta].filter((p): p is Punto => !!p),
-    [origen, destino, conductor, yo, ruta],
+    () =>
+      [origen, destino, conductor, yo, ruta?.desde, ruta?.hasta, ...(trazo ?? [])].filter(
+        (p): p is Punto => !!p,
+      ),
+    [origen, destino, conductor, yo, ruta, trazo],
   );
   const proy = useMemo(
     () => crearProyeccion(puntos, tam.w, libre, 56, minSpanM),
@@ -87,6 +93,15 @@ export function Mapa({
   const c = conductor ? px(conductor) : null;
   const u = yo ? px(yo) : null;
   const r = ruta ? { a: px(ruta.desde), b: px(ruta.hasta) } : null;
+  const calles =
+    trazo && trazo.length >= 2
+      ? trazo
+          .map((p, i) => {
+            const q = px(p);
+            return `${i === 0 ? 'M' : 'L'}${q.x.toFixed(1)} ${q.y.toFixed(1)}`;
+          })
+          .join(' ')
+      : null;
 
   return (
     <div
@@ -142,7 +157,28 @@ export function Mapa({
           </>
         )}
 
-        {r && (
+        {calles && (
+          <g data-ruta="calles">
+            <path
+              d={calles}
+              fill="none"
+              stroke="var(--fondo)"
+              strokeWidth="9"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              opacity="0.55"
+            />
+            <path
+              d={calles}
+              fill="none"
+              stroke="var(--color-ty)"
+              strokeWidth="4.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </g>
+        )}
+        {!calles && r && (
           <g>
             <path
               d={trazoCurvo(r.a.x, r.a.y, r.b.x, r.b.y)}

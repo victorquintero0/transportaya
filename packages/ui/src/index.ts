@@ -26,6 +26,7 @@ export * from './lib/capacidades.ts';
 export * from './lib/conexion.ts';
 export * from './lib/instalacion.ts';
 export * from './lib/formato.ts';
+export * from './lib/gps.ts';
 export * from './lib/sonido.ts';
 export * from './lib/vibrar.ts';
 export * from './lib/confeti.ts';

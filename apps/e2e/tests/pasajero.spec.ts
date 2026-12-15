@@ -400,3 +400,49 @@ test('pasajero: usa el código de quien lo invitó, gana puntos al terminar su p
     await expect(page.getByText('Quitamos los conductores de prueba')).toBeVisible();
   });
 });
+
+test('pasajero: paga por transferencia, ve a dónde transferir y queda pagado cuando el conductor lo confirma', async ({
+  page,
+}) => {
+  page.on('pageerror', (e) => console.log('ERROR EN LA PÁGINA:', e.message));
+  await entrar(page);
+  await onboarding(page, 'Sofía Arango Ruiz');
+  await expect(page.locator('#origen-actual')).toBeVisible();
+
+  await test.step('hay conductores de prueba y elige pagar por transferencia', async () => {
+    await page.getByRole('link', { name: 'Cuenta' }).click();
+    await page.locator('#demo-conductores').click();
+    await expect(page.getByText('Hay 3 conductores de prueba cerca de ti')).toBeVisible();
+    await page.getByRole('link', { name: 'Inicio' }).click();
+    await page.locator('#a-donde-vas').click();
+    await page.locator('#campo-busqueda').fill('hospital');
+    await page.locator('[data-resultado="hospital-de-caldas"]').click();
+    await page.locator('#elegir-pago').click();
+    await page.getByRole('button', { name: /Transferencia/ }).click();
+    await expect(page.locator('#elegir-pago')).toContainText('Transferencia');
+    await captura(page, 'transferencia-elegida');
+  });
+
+  await test.step('el viaje termina y le dice a dónde transferir', async () => {
+    await page.locator('#pedir-viaje').click();
+    await expect(page.locator('#titulo-resumen')).toBeVisible({ timeout: 150_000 });
+    await expect(page.locator('#transferir-a')).toBeVisible();
+    await expect(page.locator('#transferir-a')).toContainText('@'); // la llave del conductor de prueba
+    await expect(page.getByText('Transfieres al conductor')).toBeVisible();
+    await captura(page, 'transferencia-a-donde');
+  });
+
+  await test.step('cuando el conductor confirma que le llegó, queda pagado', async () => {
+    await expect(page.locator('#transferir-a')).toHaveCount(0, { timeout: 60_000 });
+    await expect(page.getByText(/el conductor ya la recibió/)).toBeVisible();
+    await captura(page, 'transferencia-recibida');
+    await page.locator('#enviar-resumen').click();
+    await expect(page.locator('#a-donde-vas')).toBeVisible();
+  });
+
+  await test.step('quita los conductores de prueba para no estorbar a otras pruebas', async () => {
+    await page.goto('/cuenta');
+    await page.getByRole('button', { name: 'Quitar conductores de prueba' }).click();
+    await expect(page.getByText('Quitamos los conductores de prueba')).toBeVisible();
+  });
+});

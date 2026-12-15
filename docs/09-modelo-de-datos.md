@@ -286,6 +286,13 @@ mismo viaje no entregue ni devuelva dos veces, y un disparador (`bloquear_modifi
 `viaje` suma `puntos_separados`, `puntos_usados` y `descuento_puntos` (con un `CHECK` que los mantiene coherentes y excluye los
 viajes corporativos). `tipo_movimiento` del libro del conductor suma `descuento_puntos` y `abono_puntos`.
 
+### Transferencia como forma de pago
+
+Migración `0012_transferencia`: `metodo_pago_viaje` y `tipo_pago` suman el valor `transferencia`. Un viaje pagado por transferencia
+se liquida como uno en efectivo en el libro del conductor (`comision_viaje_efectivo`, ver RN-061), y su fila de `pago` lleva
+`tipo = 'transferencia'` para distinguirlo en soporte y reportes. La llave a la que se transfiere es la `cuenta_pago_conductor`
+activa, que la API descifra solo para mostrársela al pasajero de ese viaje (D-49).
+
 ### Solicitudes sobre datos personales
 
 `solicitud_datos`: quién (`usuario_id`, `rol`), qué (`tipo`: consulta, rectificación, supresión, revocatoria), `estado` (recibida, en trámite, aceptada, rechazada,

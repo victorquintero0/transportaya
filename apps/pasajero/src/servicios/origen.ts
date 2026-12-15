@@ -18,6 +18,9 @@ export async function fijarOrigenDesdeGps(): Promise<boolean> {
   await useUbicacion.getState().pedir();
   const u = useUbicacion.getState().posicion;
   if (!u) return false;
-  usePedido.getState().ponerOrigen(await nombrarPunto(u.lat, u.lng));
+  usePedido.getState().ponerOrigen({
+    ...(await nombrarPunto(u.lat, u.lng)),
+    ...(u.precisionM !== null ? { precisionM: u.precisionM } : {}),
+  });
   return true;
 }

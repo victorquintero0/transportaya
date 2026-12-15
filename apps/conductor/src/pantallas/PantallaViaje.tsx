@@ -7,6 +7,7 @@ import {
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'motion/react';
 import { useState } from 'react';
+import { AvisoGps } from '../componentes/AvisoGps.tsx';
 import { MapaViaje } from '../componentes/MapaViaje.tsx';
 import { Radar } from '../componentes/Radar.tsx';
 import { Boton } from '@transportaya/ui';
@@ -517,6 +518,7 @@ function EnViaje({ viaje }: { viaje: ViajeActual }) {
             <p className="text-sm text-suave">Se calcula con el GPS y se confirma al terminar</p>
           )}
         </div>
+        {!fija && <AvisoGps />}
 
         <div className="grid w-full max-w-md grid-cols-3 gap-3">
           <Medida

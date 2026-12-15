@@ -18,7 +18,7 @@ import {
 } from '@transportaya/ui';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'motion/react';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { Mapa } from '../componentes/Mapa.tsx';
 import { usePedido } from '../estado/pedido.ts';
@@ -80,6 +80,12 @@ export function Cotizar() {
     gcTime: 60_000,
     retry: false,
   });
+
+  // El recorrido por las calles, estable entre renders para que el mapa no se reencuadre cada vez.
+  const trazoCalles = useMemo(
+    () => cot.data?.ruta?.trazo.map(([lat, lng]) => ({ lat, lng })) ?? null,
+    [cot.data],
+  );
 
   const opciones = cot.data?.opciones ?? [];
   // Si el pasajero no ha elegido, se propone la primera categoría con conductores cerca; si ninguna, la primera.
@@ -189,6 +195,7 @@ export function Cotizar() {
           origen={origen}
           destino={destino}
           ruta={{ desde: origen, hasta: destino }}
+          trazo={trazoCalles}
           etiquetaDestino={destino.titulo}
           reservaInferior={36}
           reservaSuperior={56}

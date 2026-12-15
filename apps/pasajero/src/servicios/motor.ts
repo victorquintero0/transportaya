@@ -64,6 +64,16 @@ export function iniciarMotor(qc: QueryClient): () => void {
       );
       void qc.invalidateQueries({ queryKey: ['referidos'] });
     },
+    'viaje:pago': (d) => {
+      if (d.estadoPago === 'pagado') {
+        ding();
+        avisar('El conductor confirmó tu pago. ¡Gracias!', 'exito');
+      } else {
+        alerta();
+        avisar('El conductor recibió menos de lo del viaje. Revisa el pago.', 'error');
+      }
+      refrescar();
+    },
     'viaje:ubicacion_conductor': (d) => useSeguimiento.getState().ponerPosicion(d),
     'viaje:mensaje': (m: Mensaje) => {
       useSeguimiento.getState().llegoMensaje(m, chatAbierto);

@@ -36,9 +36,21 @@ services:
       LOG_FORMATO: json
       VERSION: demo
       ALMACENAMIENTO_DIR: /datos/archivos
+      # Motor de rutas (opcional): vacio = se estima la distancia en linea recta. Ver docs/17.
+      OSRM_URL: ${OSRM_URL:-}
       CORS_ORIGENES: https://${HOST_PASAJERO},https://${HOST_CONDUCTOR},https://${HOST_OPERACION}
     volumes:
       - archivos:/datos/archivos
+
+  # Motor de rutas (OSRM): da la distancia real por las calles para cotizar. Es opcional: solo arranca si en .env
+  # esta OSRM_URL (ver docs/17) y despues de correr osrm/preparar.sh una vez.
+  osrm:
+    image: ${OSRM_IMAGEN:-ghcr.io/project-osrm/osrm-backend:v5.27.1}
+    profiles: ['rutas']
+    restart: unless-stopped
+    command: osrm-routed --algorithm mld --max-table-size 100 /data/mapa.osrm
+    volumes:
+      - osrm-datos:/data:ro
 
   web:
     build:
@@ -62,3 +74,6 @@ services:
 volumes:
   db-datos:
   archivos:
+  osrm-datos:
+    # Lo llena osrm/preparar.sh con este mismo nombre
+    name: transportaya-osrm-datos

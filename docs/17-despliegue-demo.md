@@ -98,6 +98,30 @@ Con el HTTPS del certificado wildcard las tres apps se pueden instalar como cual
   durante una presentación, desactiva la protección un rato (deja `DEMO_USUARIO` y `DEMO_CLAVE` vacíos y vuelve a correr
   `./desplegar.sh`) y vuélvela a activar al terminar.
 
+## Motor de rutas (opcional): distancias reales por las calles
+
+Sin motor de rutas, la cotización estima la distancia como la línea recta × 1,35. Con **OSRM** se cotiza la distancia real por las
+calles y el pasajero ve el recorrido dibujado en el mapa. Si el motor no responde, se vuelve solo a la estimación: nunca impide cotizar.
+
+> **No está probado en el servidor.** El código del API sí se probó (con un OSRM de mentira), pero la preparación del mapa
+> de Colombia y el contenedor de OSRM no se pudieron correr desde el entorno de desarrollo. Pruébalo con una cotización real.
+
+1. **Prepara los datos una vez** (baja el mapa de Colombia de OpenStreetMap y lo procesa; ~3 GB de disco, 4–6 GB de memoria
+   libre mientras procesa, 10–30 min):
+
+   ```bash
+   cd /opt/transportaya/infra/demo
+   ./osrm/preparar.sh
+   ```
+
+2. **Actívalo** en `.env`: `OSRM_URL=http://osrm:5000`, y vuelve a correr `./desplegar.sh` (levanta el contenedor `osrm`).
+3. **Verifica** pidiendo una cotización en la app: debe dibujarse el recorrido por las calles. En los registros de la API
+   (`./desplegar.sh logs`) no debe aparecer «El motor de rutas no responde».
+4. **Actualizar el mapa** de vez en cuando: vuelve a correr `./osrm/preparar.sh` y reinicia con `docker compose restart osrm`.
+
+El tiempo del viaje se sigue estimando con la velocidad media de la ciudad (22 km/h): el motor calcula sin tráfico y haría ver
+más barato el tiempo detenido (D-51).
+
 ## Actualizar a una versión nueva
 
 ```bash

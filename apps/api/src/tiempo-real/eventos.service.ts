@@ -35,6 +35,8 @@ export interface EventosAPasajero {
     t: number;
   };
   'viaje:mensaje': MensajeDeViaje;
+  /** El conductor confirmó (o no) lo que recibió en un cobro directo: el pago del viaje cambió de estado. */
+  'viaje:pago': { viajeId: string; estadoPago: 'pagado' | 'fallido' };
   /** Ganó puntos del programa de referidos. */
   'puntos:ganados': PuntosGanados;
 }

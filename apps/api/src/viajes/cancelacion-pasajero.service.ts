@@ -109,8 +109,9 @@ export class CancelacionPasajeroService {
                 totalCarrera: costo,
                 comision,
                 comisionPb: conductorId ? COMISION_PUNTOS_BASICOS[ambito] : 10_000,
-                estadoPago:
-                  esPagoDirecto(v.metodoPago) ? ('pendiente' as const) : ('pagado' as const),
+                estadoPago: esPagoDirecto(v.metodoPago)
+                  ? ('pendiente' as const)
+                  : ('pagado' as const),
                 descuentoCorporativo: await descuentoDeEmpresa(tx, v.empresaId, costo),
               }
             : { estadoPago: 'no_aplica' as const }),

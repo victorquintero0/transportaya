@@ -612,13 +612,15 @@ describe.skipIf(!hayBase)('app del pasajero', () => {
       const intruso = await nuevoPasajero('3002100022');
       expect((await api.get(`/v1/pasajero/viajes/${v.id}`, intruso.token)).estado).toBe(404);
 
-      // el conductor confirma que le llegó y ya no se muestra a dónde transferir
+      // el conductor confirma que le llegó y ya no se muestra a dónde transferir; el pasajero se entera al instante
       const rec = await api.post<any>(
         `/v1/conductor/viajes/${v.id}/efectivo-recibido`,
         { monto: fin.cuerpo.precioFinal },
         c.accessToken,
       );
       expect(rec.cuerpo).toEqual({ completo: true, faltante: 0 });
+      const aviso = await p.socket!.esperar('viaje:pago', (d: any) => d.viajeId === v.id);
+      expect(aviso).toMatchObject({ estadoPago: 'pagado' });
       const despues = (await api.get<any>('/v1/pasajero/viaje-actual', p.token)).cuerpo.viaje;
       expect(despues).toMatchObject({ estadoPago: 'pagado', transferirA: null });
     });

@@ -1,3 +1,4 @@
+import { RutasModule } from '../rutas/rutas.module.js';
 import { Module } from '@nestjs/common';
 import { ConductorModule } from '../conductor/conductor.module.js';
 import { CorporativoModule } from '../corporativo/corporativo.module.js';
@@ -15,7 +16,14 @@ import { SoportePasajeroService } from './soporte.service.js';
 import { ViajesPasajeroService } from './viajes.service.js';
 
 @Module({
-  imports: [ConductorModule, ViajesModule, PrivacidadModule, CorporativoModule, ReferidosModule],
+  imports: [
+    ConductorModule,
+    ViajesModule,
+    PrivacidadModule,
+    CorporativoModule,
+    ReferidosModule,
+    RutasModule,
+  ],
   controllers: [PasajeroController, CompartidoController],
   providers: [
     PerfilPasajeroService,

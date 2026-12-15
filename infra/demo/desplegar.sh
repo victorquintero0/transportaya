@@ -45,7 +45,10 @@ else
   echo "AVISO: sin DEMO_USUARIO/DEMO_CLAVE la demostracion queda abierta a cualquiera." >&2
 fi
 
-docker compose up -d --build
+# Con OSRM_URL en .env se levanta tambien el motor de rutas (hay que haber corrido osrm/preparar.sh una vez).
+perfil=()
+if [ -n "${OSRM_URL:-}" ]; then perfil=(--profile rutas); fi
+docker compose "${perfil[@]}" up -d --build
 
 echo "Esperando que la API responda..."
 for _ in $(seq 1 60); do

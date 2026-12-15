@@ -84,7 +84,7 @@ export function encenderGps(): void {
       useUbicacion.setState({
         estado: e.code === e.PERMISSION_DENIED ? 'sin_permiso' : 'buscando',
       }),
-    { enableHighAccuracy: true, maximumAge: 2000, timeout: 20_000 },
+    { enableHighAccuracy: true, maximumAge: 0, timeout: 20_000 },
   );
 }
 
