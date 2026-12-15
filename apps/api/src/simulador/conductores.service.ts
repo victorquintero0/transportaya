@@ -347,8 +347,20 @@ export class ConductoresSimuladosService implements OnModuleDestroy {
             tiempoDetenidoS: r.tiempoDetenidoS,
             duracionS: Math.max(r.duracionS, 1),
           });
-          if (bot.metodoPago === 'efectivo')
+          if (bot.metodoPago === 'efectivo') {
             await this.viajes.efectivoRecibido(bot.id, bot.viajeId!, fin.cobrarEnEfectivo);
+          } else if (bot.metodoPago === 'transferencia') {
+            // La transferencia no es instantánea: el conductor de mentira "la ve llegar" unos segundos después, y mientras
+            // tanto el pasajero tiene tiempo de ver a dónde transferir.
+            const { id, viajeId } = { id: bot.id, viajeId: bot.viajeId! };
+            setTimeout(() => {
+              this.viajes
+                .efectivoRecibido(id, viajeId, fin.cobrarEnEfectivo)
+                .catch((e: unknown) =>
+                  this.log.warn(`El conductor de prueba no pudo confirmar la transferencia: ${String(e)}`),
+                );
+            }, 25_000).unref();
+          }
           await this.viajes
             .calificar(bot.id, bot.viajeId!, { estrellas: 5, etiquetas: ['Amable'] })
             .catch(() => undefined);

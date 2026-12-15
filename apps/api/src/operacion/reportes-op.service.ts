@@ -74,7 +74,8 @@ export class ReportesOperacionService {
           coalesce(sum(precio_final) filter (where estado = 'finalizado'), 0)::text as ingresos_brutos,
           coalesce(sum(comision) filter (where estado = 'finalizado'), 0)::text as comisiones,
           count(*) filter (where estado = 'finalizado' and metodo_pago = 'efectivo')::int as viajes_efectivo,
-          count(*) filter (where estado = 'finalizado' and metodo_pago <> 'efectivo')::int as viajes_electronico,
+          count(*) filter (where estado = 'finalizado' and metodo_pago = 'transferencia')::int as viajes_transferencia,
+          count(*) filter (where estado = 'finalizado' and metodo_pago not in ('efectivo', 'transferencia'))::int as viajes_electronico,
           round(coalesce(sum(distancia_real_m) filter (where estado = 'finalizado'), 0) / 1000.0)::int as km_productivos
         from v`)
     ).rows;
@@ -199,6 +200,7 @@ export class ReportesOperacionService {
         ingresosBrutos: Number(g?.['ingresos_brutos'] ?? 0),
         comisiones: Number(g?.['comisiones'] ?? 0),
         viajesEfectivo: n('viajes_efectivo') ?? 0,
+        viajesTransferencia: n('viajes_transferencia') ?? 0,
         viajesElectronico: n('viajes_electronico') ?? 0,
       },
       porDia: porDia.rows.map((d) => ({

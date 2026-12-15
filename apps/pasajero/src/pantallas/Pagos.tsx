@@ -161,6 +161,18 @@ export function Pagos() {
           {metodos.length === 0 && <Chip tono="ok">Por defecto</Chip>}
         </Tarjeta>
 
+        <Tarjeta className="flex items-center gap-4">
+          <span className="grid size-12 place-items-center rounded-2xl bg-ty/15 text-ty">
+            <Icono nombre="billetera" />
+          </span>
+          <div className="flex-1">
+            <p className="text-lg font-black">Transferencia</p>
+            <p className="text-sm text-suave">
+              Al terminar, transfieres a la llave del conductor (Bre-B o Nequi)
+            </p>
+          </div>
+        </Tarjeta>
+
         {metodos.map((m) => (
           <TarjetaGuardada
             key={m.id}

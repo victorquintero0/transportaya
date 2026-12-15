@@ -151,9 +151,11 @@ export function Reservas() {
               ·{' '}
               {mostrada.metodoPago === 'efectivo'
                 ? 'Paga en efectivo'
-                : mostrada.metodoPago === 'corporativo'
-                  ? 'Lo paga una empresa'
-                  : 'Pago electrónico'}
+                : mostrada.metodoPago === 'transferencia'
+                  ? 'Paga por transferencia'
+                  : mostrada.metodoPago === 'corporativo'
+                    ? 'Lo paga una empresa'
+                    : 'Pago electrónico'}
             </p>
             {!esMia && (
               <Boton

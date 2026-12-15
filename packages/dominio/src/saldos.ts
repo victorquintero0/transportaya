@@ -32,6 +32,25 @@ export function calcularComision(
   return aplicarPuntosBasicos(comisionable, puntosBasicos[ambito]);
 }
 
+/** Cómo paga el pasajero un viaje (RN-050). */
+export const METODOS_PAGO_VIAJE = [
+  'efectivo',
+  'tarjeta',
+  'local',
+  'corporativo',
+  /** Transferencia (Bre-B, Nequi...) directa a la cuenta del conductor al terminar el viaje. */
+  'transferencia',
+] as const;
+export type MetodoPagoViaje = (typeof METODOS_PAGO_VIAJE)[number];
+
+/**
+ * Pago directo: el pasajero le entrega el dinero al conductor al terminar (efectivo o transferencia). El conductor ya
+ * lo tiene, así que debe la comisión en vez de recibir un ingreso (RN-061, RN-055).
+ */
+export function esPagoDirecto(metodo: string): boolean {
+  return metodo === 'efectivo' || metodo === 'transferencia';
+}
+
 /** Tipos de movimiento del libro del conductor (RN-061). */
 export const TIPOS_MOVIMIENTO = [
   'ingreso_viaje_electronico',

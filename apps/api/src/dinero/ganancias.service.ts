@@ -37,6 +37,8 @@ export interface Ganancias {
   /** Lo que le queda al conductor: bruto − comisión (más la tarifa neta de cancelaciones). */
   neto: number;
   efectivo: number;
+  /** Viajes que el pasajero le pagó por transferencia directa al conductor. */
+  transferencia: number;
   electronico: number;
   distanciaM: number;
   horasConectado: number;
@@ -63,6 +65,7 @@ export class GananciasService {
       bruto: string;
       comision: string;
       efectivo: string;
+      transferencia: string;
       electronico: string;
       distancia: string;
     }>(sql`
@@ -72,7 +75,8 @@ export class GananciasService {
         coalesce(sum(precio_final), 0)::text as bruto,
         coalesce(sum(comision), 0)::text as comision,
         coalesce(sum(precio_final) filter (where estado = 'finalizado' and metodo_pago = 'efectivo'), 0)::text as efectivo,
-        coalesce(sum(precio_final) filter (where estado = 'finalizado' and metodo_pago <> 'efectivo'), 0)::text as electronico,
+        coalesce(sum(precio_final) filter (where estado = 'finalizado' and metodo_pago = 'transferencia'), 0)::text as transferencia,
+        coalesce(sum(precio_final) filter (where estado = 'finalizado' and metodo_pago not in ('efectivo', 'transferencia')), 0)::text as electronico,
         coalesce(sum(distancia_real_m) filter (where estado = 'finalizado'), 0)::text as distancia
       from viaje
       where conductor_id = ${conductorId}
@@ -102,7 +106,7 @@ export class GananciasService {
     const viajes = sumar('viajes');
     const conectadoS = Number(conexion.rows[0]?.conectado ?? 0);
     const ocupadoS = Number(conexion.rows[0]?.ocupado ?? 0);
-    const suma = (k: 'comision' | 'efectivo' | 'electronico' | 'distancia') =>
+    const suma = (k: 'comision' | 'efectivo' | 'transferencia' | 'electronico' | 'distancia') =>
       filas.rows.reduce((a, f) => a + Number(f[k]), 0);
 
     return {
@@ -114,6 +118,7 @@ export class GananciasService {
       comision: suma('comision'),
       neto: sumar('neto'),
       efectivo: suma('efectivo'),
+      transferencia: suma('transferencia'),
       electronico: suma('electronico'),
       distanciaM: suma('distancia'),
       horasConectado: Math.round((conectadoS / 3600) * 100) / 100,

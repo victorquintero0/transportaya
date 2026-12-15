@@ -70,7 +70,7 @@ export function ReciboHoja({
             <p className="text-sm text-suave">
               {data.metodoPago === 'corporativo'
                 ? `Cargado a ${data.corporativo?.empresa ?? 'tu empresa'}`
-                : `Pagado con ${data.metodoPago === 'tarjeta' ? 'tarjeta' : 'efectivo'}`}
+                : `Pagado con ${data.metodoPago === 'tarjeta' ? 'tarjeta' : data.metodoPago === 'transferencia' ? 'transferencia' : 'efectivo'}`}
               {data.mediciones.distanciaM ? ` · ${distancia(data.mediciones.distanciaM)}` : ''}
               {data.mediciones.duracionS ? ` · ${duracion(data.mediciones.duracionS)}` : ''}
             </p>

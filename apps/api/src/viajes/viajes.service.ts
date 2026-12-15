@@ -27,6 +27,7 @@ import {
   compararMediciones,
   descuentoCorporativo,
   distanciaMetros,
+  esPagoDirecto,
   movimientosDeViaje,
   resumirTrayectoria,
   type Recargo,
@@ -380,7 +381,7 @@ export class ViajesService {
       const ambito = ambitoComision(v.tipoServicio);
       const comision = calcularComision({ totalRedondeado: totalCarrera, cobroEspera }, ambito);
       const precioFinal = totalCarrera + cobroEspera + peajes;
-      const efectivo = v.metodoPago === 'efectivo';
+      const directo = esPagoDirecto(v.metodoPago);
       const corporativo = v.metodoPago === 'corporativo';
       const descuento = contrato ? descuentoCorporativo(precioFinal, contrato.descuentoPb) : 0;
       // Puntos que el pasajero apartó al pedir el viaje: con el precio real se usan los que el tope permita (RN-156).
@@ -390,12 +391,12 @@ export class ViajesService {
       // Con tarjeta, el cobro lo resuelve la pasarela. Mientras no hay Wompi, el simulador aprueba todo salvo las
       // tarjetas de prueba rechazadas; en ese caso el viaje queda como deuda del pasajero (RN-053, HU-PAS-04).
       let tarjetaRechazada = false;
-      if (!efectivo && !corporativo && this.config.SIMULADOR && v.metodoPagoId) {
+      if (!directo && !corporativo && this.config.SIMULADOR && v.metodoPagoId) {
         const [m] = await tx.select().from(metodoPago).where(eq(metodoPago.id, v.metodoPagoId));
         tarjetaRechazada = cobroSimulado(m?.tokenProveedor) === 'rechazado';
       }
       // Lo corporativo no pasa por la pasarela: se cobra a la empresa en su estado de cuenta (RN-105).
-      const estadoPago = efectivo
+      const estadoPago = directo
         ? 'pendiente'
         : corporativo
           ? 'pagado'
@@ -444,7 +445,7 @@ export class ViajesService {
 
       await tx.insert(pago).values({
         viajeId: v.id,
-        tipo: efectivo ? 'efectivo' : 'electronico',
+        tipo: directo ? (v.metodoPago === 'transferencia' ? 'transferencia' : 'efectivo') : 'electronico',
         monto: aPagar,
         estado: estadoPago,
         claveIdempotencia: `viaje:${v.id}:cobro`,
@@ -456,7 +457,7 @@ export class ViajesService {
           .where(eq(pasajero.usuarioId, v.pasajeroId));
       }
       const movimientos = movimientosDeViaje({
-        metodo: efectivo ? 'efectivo' : 'electronico',
+        metodo: directo ? 'efectivo' : 'electronico',
         base: { totalRedondeado: totalCarrera, cobroEspera },
         ambito,
         viajeId: v.id,
@@ -529,7 +530,7 @@ export class ViajesService {
           verificadas: verificable,
           usadaServidor: usarServidor,
         },
-        cobrarEnEfectivo: efectivo ? aPagar : 0,
+        cobrarEnEfectivo: directo ? aPagar : 0,
       };
     });
     this.referidos.avisar(avisosPuntos);
@@ -547,8 +548,11 @@ export class ViajesService {
   async efectivoRecibido(conductorId: string, viajeId: string, monto: number) {
     return this.bd.db.transaction(async (tx) => {
       const { v } = await this.cargar(conductorId, viajeId, tx);
-      if (v.estado !== 'finalizado' || v.metodoPago !== 'efectivo')
-        throw conflicto('ESTADO_INVALIDO', 'Este viaje no tiene un cobro en efectivo pendiente.');
+      if (v.estado !== 'finalizado' || !esPagoDirecto(v.metodoPago))
+        throw conflicto(
+          'ESTADO_INVALIDO',
+          'Este viaje no tiene un cobro directo (efectivo o transferencia) pendiente.',
+        );
       if (v.estadoPago !== 'pendiente')
         throw conflicto('YA_CONFIRMADO', 'Ya confirmaste el efectivo de este viaje.');
       // El pasajero paga lo del viaje menos lo que descontó con puntos (RN-157)
@@ -636,7 +640,7 @@ export class ViajesService {
             comision,
             comisionPb: COMISION_PUNTOS_BASICOS[ambito],
             estadoPago:
-              v.metodoPago === 'efectivo'
+              esPagoDirecto(v.metodoPago)
                 ? 'pendiente'
                 : v.metodoPago === 'corporativo' || this.config.SIMULADOR
                   ? 'pagado'
@@ -651,7 +655,7 @@ export class ViajesService {
           monto: tarifaCancelacion - comision,
           viajeId: v.id,
         });
-        if (v.metodoPago === 'efectivo') {
+        if (esPagoDirecto(v.metodoPago)) {
           await tx
             .update(pasajero)
             .set({ deudaPendiente: sql`${pasajero.deudaPendiente} + ${tarifaCancelacion}` })

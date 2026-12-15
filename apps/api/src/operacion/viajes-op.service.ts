@@ -16,7 +16,12 @@ import {
   viajeEvento,
   viajeMensaje,
 } from '@transportaya/db';
-import { ambitoComision, calcularComision, movimientosDeViaje } from '@transportaya/dominio';
+import {
+  ambitoComision,
+  calcularComision,
+  esPagoDirecto,
+  movimientosDeViaje,
+} from '@transportaya/dominio';
 import { and, desc, eq, gte, ilike, inArray, lte, or, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { BaseDeDatos } from '../bd/bd.module.js';
@@ -558,7 +563,7 @@ export class ViajesOperacionService {
       if (nuevoPrecio < 1) throw solicitudInvalida('El precio debe ser mayor a cero.');
 
       const [cobro] = await tx.select().from(pago).where(eq(pago.viajeId, v.id));
-      const electronico = v.metodoPago !== 'efectivo';
+      const electronico = !esPagoDirecto(v.metodoPago);
       const corporativo = v.metodoPago === 'corporativo';
       // Lo corporativo se cobra a la empresa en su estado de cuenta: no hay tarjeta que reembolsar.
       if (corporativo && v.estadoCuentaId)

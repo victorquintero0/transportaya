@@ -7,7 +7,13 @@ import { Encabezado } from '../componentes/Layout.tsx';
 import { LEYENDA_MAPA, MapaOperacion } from '../componentes/MapaOperacion.tsx';
 import { AccionMotivo, Boton, Insignia, Kpi, Pestanas, Panel, Vacio } from '../componentes/ui.tsx';
 import { useEjecutar, useEjecutarConAviso, usePermiso } from '../lib/consultas.ts';
-import { ESTADO_OPERATIVO, ESTADO_VIAJE, SEVERIDAD, TIPO_ALERTA } from '../lib/etiquetas.ts';
+import {
+  ESTADO_OPERATIVO,
+  ESTADO_VIAJE,
+  METODO_PAGO,
+  SEVERIDAD,
+  TIPO_ALERTA,
+} from '../lib/etiquetas.ts';
 import { hace } from '../lib/fechas.ts';
 import type { Alerta, Torre as TorreDatos, ViajeActivo } from '../lib/tipos.ts';
 
@@ -286,7 +292,7 @@ export function Torre() {
                     </p>
                     <p>
                       <span className="text-suave">Pasajero:</span> {viaje.pasajero} ·{' '}
-                      {viaje.metodoPago === 'efectivo' ? 'efectivo' : 'tarjeta'}
+                      {(METODO_PAGO[viaje.metodoPago] ?? viaje.metodoPago).toLowerCase()}
                     </p>
                     {viaje.conductor && (
                       <p>

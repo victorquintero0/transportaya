@@ -126,7 +126,9 @@ export function ViajeDetalle() {
                   ? `Cargado a ${v.corporativo.empresa}${v.corporativo.centroCosto ? ` · ${v.corporativo.centroCosto}` : ''}`
                   : v.metodoPago === 'tarjeta'
                     ? 'Pagado con tarjeta'
-                    : 'Pagado en efectivo'}
+                    : v.metodoPago === 'transferencia'
+                      ? 'Pagado por transferencia'
+                      : 'Pagado en efectivo'}
             </p>
             <p className="numeros text-3xl font-black">
               {reserva

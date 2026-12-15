@@ -6,6 +6,7 @@ import {
   calcularComision,
   COMISION_PUNTOS_BASICOS,
   costoCancelacionPasajero,
+  esPagoDirecto,
 } from '@transportaya/dominio';
 import { Inject, Injectable } from '@nestjs/common';
 import { and, eq, inArray, sql } from 'drizzle-orm';
@@ -109,7 +110,7 @@ export class CancelacionPasajeroService {
                 comision,
                 comisionPb: conductorId ? COMISION_PUNTOS_BASICOS[ambito] : 10_000,
                 estadoPago:
-                  v.metodoPago === 'efectivo' ? ('pendiente' as const) : ('pagado' as const),
+                  esPagoDirecto(v.metodoPago) ? ('pendiente' as const) : ('pagado' as const),
                 descuentoCorporativo: await descuentoDeEmpresa(tx, v.empresaId, costo),
               }
             : { estadoPago: 'no_aplica' as const }),
@@ -123,7 +124,7 @@ export class CancelacionPasajeroService {
           await tx
             .insert(movimientoSaldo)
             .values({ conductorId, tipo: 'cancelacion', monto: costo - comision, viajeId: v.id });
-        if (v.metodoPago === 'efectivo')
+        if (esPagoDirecto(v.metodoPago))
           await tx
             .update(pasajero)
             .set({ deudaPendiente: sql`${pasajero.deudaPendiente} + ${costo}` })
@@ -210,7 +211,7 @@ export class CancelacionPasajeroService {
                 totalCarrera: costo,
                 comision,
                 comisionPb: COMISION_PUNTOS_BASICOS[ambito],
-                estadoPago: v.metodoPago === 'efectivo' ? 'pendiente' : 'pagado',
+                estadoPago: esPagoDirecto(v.metodoPago) ? 'pendiente' : 'pagado',
                 descuentoCorporativo: await descuentoDeEmpresa(tx, v.empresaId, costo),
               }
             : { estadoPago: 'no_aplica' as const }),
@@ -220,7 +221,7 @@ export class CancelacionPasajeroService {
         await tx
           .insert(movimientoSaldo)
           .values({ conductorId, tipo: 'cancelacion', monto: costo - comision, viajeId: v.id });
-        if (v.metodoPago === 'efectivo') {
+        if (esPagoDirecto(v.metodoPago)) {
           // No hay a quién cobrarle en el momento: queda como deuda hasta que la pague (RN-053).
           await tx
             .update(pasajero)

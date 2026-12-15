@@ -59,7 +59,7 @@ export const TIPO_DOCUMENTO: Record<string, string> = {
   simit: 'SIMIT',
   selfie: 'Foto del conductor',
   certificacion_bancaria: 'Certificación bancaria',
-  licencia_transito: 'Licencia de tránsito',
+  licencia_transito: 'Tarjeta de propiedad',
   soat: 'SOAT',
   revision_tecnicomecanica: 'Revisión técnico-mecánica',
   seguro_todo_riesgo: 'Seguro todo riesgo',
@@ -113,6 +113,7 @@ export const TIPO_MOVIMIENTO: Record<string, string> = {
 
 export const METODO_PAGO: Record<string, string> = {
   efectivo: 'Efectivo',
+  transferencia: 'Transferencia',
   tarjeta: 'Tarjeta',
   local: 'Pago local',
   corporativo: 'Empresa',

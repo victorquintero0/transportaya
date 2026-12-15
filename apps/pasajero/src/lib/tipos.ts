@@ -10,7 +10,7 @@ export type EstadoViaje =
   | 'cancelado'
   | 'sin_conductor';
 
-export type MetodoPago = 'efectivo' | 'tarjeta' | 'corporativo';
+export type MetodoPago = 'efectivo' | 'transferencia' | 'tarjeta' | 'corporativo';
 
 export interface Perfil {
   usuario: { id: string; nombre: string; telefono: string; email: string | null };
@@ -142,6 +142,13 @@ export interface Viaje {
   peajes?: number;
   propina: number;
   conductor: ConductorAsignado | null;
+  /** Con pago por transferencia, a dónde transferir al terminar el viaje (solo mientras está pendiente). */
+  transferirA: {
+    titular: string;
+    tipo: 'llave_bre_b' | 'cuenta_bancaria';
+    valor: string;
+    banco: string | null;
+  } | null;
   tiempos: {
     solicitadoEn: string;
     aceptadoEn: string | null;

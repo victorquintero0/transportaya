@@ -327,7 +327,7 @@ function Demostracion() {
     mutationFn: (cuerpo: {
       nacional?: boolean;
       distanciaKm?: number;
-      metodoPago?: 'efectivo' | 'tarjeta';
+      metodoPago?: 'efectivo' | 'transferencia' | 'tarjeta';
     }) => api.post<{ viajeId: string; pin: string }>('/v1/dev/pasajeros/viaje', cuerpo),
     onSuccess: (r) => {
       useDemo.getState().guardarPin(r.viajeId, r.pin);
@@ -395,6 +395,15 @@ function Demostracion() {
           alPulsar={() => pasajero.mutate({ distanciaKm: 3, metodoPago: 'efectivo' })}
         >
           Pasajero cerca (3 km, efectivo)
+        </Boton>
+        <Boton
+          id="demo-pasajero-transferencia"
+          variante="secundario"
+          icono="billetera"
+          cargando={pasajero.isPending}
+          alPulsar={() => pasajero.mutate({ distanciaKm: 4, metodoPago: 'transferencia' })}
+        >
+          Pasajero cerca (4 km, transferencia)
         </Boton>
         <Boton
           id="demo-pasajero-tarjeta"

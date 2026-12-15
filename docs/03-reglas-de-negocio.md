@@ -333,7 +333,7 @@ El simulador de la App Operación y las pruebas automáticas del paquete `domini
 
   | Del conductor | Del vehículo |
   |---|---|
-  | Documento de identidad: cédula de ciudadanía, cédula de extranjería o PPT | Licencia de tránsito |
+  | Documento de identidad: cédula de ciudadanía, cédula de extranjería o PPT | Tarjeta de propiedad |
   | Licencia de conducción vigente categoría **B1** ([D-01](13-decisiones-pendientes-y-riesgos.md)) | SOAT vigente |
   | Certificados de antecedentes: judiciales, disciplinarios, fiscales y medidas correctivas | **Revisión técnico-mecánica** vigente |
   | Consulta de multas pendientes (SIMIT) | **Seguro todo riesgo** vigente ([D-14](13-decisiones-pendientes-y-riesgos.md)) |

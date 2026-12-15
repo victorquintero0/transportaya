@@ -575,6 +575,7 @@ export interface Reporte {
     ingresosBrutos: number;
     comisiones: number;
     viajesEfectivo: number;
+    viajesTransferencia: number;
     viajesElectronico: number;
   };
   porDia: {

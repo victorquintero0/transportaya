@@ -52,7 +52,7 @@ export const DOCUMENTOS_REQUERIDOS: readonly DocumentoRequerido[] = [
     vence: false,
   },
   { titular: 'conductor', tipo: 'selfie', titulo: 'Foto de perfil', vence: false },
-  { titular: 'vehiculo', tipo: 'licencia_transito', titulo: 'Licencia de tránsito', vence: false },
+  { titular: 'vehiculo', tipo: 'licencia_transito', titulo: 'Tarjeta de propiedad', vence: false },
   { titular: 'vehiculo', tipo: 'soat', titulo: 'SOAT', vence: true },
   {
     titular: 'vehiculo',

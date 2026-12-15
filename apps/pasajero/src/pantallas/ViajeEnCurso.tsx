@@ -28,6 +28,7 @@ import { BotonSos } from '../componentes/BotonSos.tsx';
 import { Mapa } from '../componentes/Mapa.tsx';
 import { Placa } from '../componentes/Placa.tsx';
 import { useSeguimiento } from '../estado/seguimiento.ts';
+import { fraseDePago, iconoPago, NOMBRE_PAGO } from '../lib/pago.ts';
 import type { Viaje } from '../lib/tipos.ts';
 import { useUbicacion } from '../servicios/ubicacion.ts';
 
@@ -143,21 +144,8 @@ function ResumenDelPedido({ viaje }: { viaje: Viaje }) {
       </div>
       <div className="flex items-center justify-between border-t border-borde pt-2 text-sm font-bold text-suave">
         <span className="flex items-center gap-1.5">
-          <Icono
-            nombre={
-              viaje.metodoPago === 'corporativo'
-                ? 'maletin'
-                : viaje.metodoPago === 'tarjeta'
-                  ? 'tarjeta'
-                  : 'efectivo'
-            }
-            tamano={16}
-          />
-          {viaje.metodoPago === 'corporativo'
-            ? 'Empresa'
-            : viaje.metodoPago === 'tarjeta'
-              ? 'Tarjeta'
-              : 'Efectivo'}
+          <Icono nombre={iconoPago(viaje.metodoPago)} tamano={16} />
+          {NOMBRE_PAGO[viaje.metodoPago]}
         </span>
         <span className="numeros text-texto">
           {viaje.precioEstimado.min === viaje.precioEstimado.max
@@ -365,21 +353,8 @@ function Seguimiento({ viaje }: { viaje: Viaje }) {
 
         <div className="flex items-center justify-between rounded-xl bg-superficie-2 px-4 py-3 text-sm font-bold">
           <span className="flex items-center gap-2 text-suave">
-            <Icono
-              nombre={
-                viaje.metodoPago === 'corporativo'
-                  ? 'maletin'
-                  : viaje.metodoPago === 'tarjeta'
-                    ? 'tarjeta'
-                    : 'efectivo'
-              }
-              tamano={18}
-            />
-            {viaje.metodoPago === 'corporativo'
-              ? `Lo paga ${viaje.corporativo?.empresa ?? 'tu empresa'}`
-              : viaje.metodoPago === 'tarjeta'
-                ? 'Pagas con tarjeta'
-                : 'Pagas en efectivo'}
+            <Icono nombre={iconoPago(viaje.metodoPago)} tamano={18} />
+            {fraseDePago(viaje)}
             {viaje.puntos.separados > 0 && (
               <Chip tono="ok">{numero(viaje.puntos.separados)} pts</Chip>
             )}
@@ -544,7 +519,8 @@ function Resumen({ viaje, alCerrar }: { viaje: Viaje; alCerrar: () => void }) {
 
   const lista = estrellas >= 4 || estrellas === 0 ? ETIQUETAS_BUENAS : ETIQUETAS_MALAS;
   const yaCalifico = viaje.calificacion !== null || !viaje.puedeCalificar;
-  const pagaEfectivo = viaje.metodoPago === 'efectivo';
+  const porTransferencia = viaje.metodoPago === 'transferencia';
+  const pagoDirecto = viaje.metodoPago === 'efectivo' || porTransferencia;
 
   return (
     <div className="fondo-calles flex min-h-dvh flex-col">
@@ -566,7 +542,11 @@ function Resumen({ viaje, alCerrar }: { viaje: Viaje; alCerrar: () => void }) {
 
         <div className="text-center">
           <p className="text-sm font-extrabold uppercase tracking-wide text-suave">
-            {pagaEfectivo ? 'Pagas al conductor' : 'Te cobramos'}
+            {porTransferencia
+              ? 'Transfieres al conductor'
+              : pagoDirecto
+                ? 'Pagas al conductor'
+                : 'Te cobramos'}
           </p>
           <Numero
             valor={viaje.aPagar ?? viaje.precioFinal ?? 0}
@@ -575,13 +555,19 @@ function Resumen({ viaje, alCerrar }: { viaje: Viaje; alCerrar: () => void }) {
             className="block text-6xl font-black text-ty"
           />
           <p className="mt-1 text-sm font-bold text-suave">
-            {pagaEfectivo
-              ? 'en efectivo'
-              : viaje.estadoPago === 'pagado'
-                ? 'con tu tarjeta · pagado'
+            {porTransferencia
+              ? viaje.estadoPago === 'pagado'
+                ? 'por transferencia · el conductor ya la recibió'
                 : viaje.estadoPago === 'fallido'
-                  ? 'con tu tarjeta · el banco la rechazó'
-                  : 'con tu tarjeta · pendiente'}
+                  ? 'por transferencia · al conductor le llegó menos'
+                  : 'por transferencia · el conductor la confirmará al recibirla'
+              : pagoDirecto
+                ? 'en efectivo'
+                : viaje.estadoPago === 'pagado'
+                  ? 'con tu tarjeta · pagado'
+                  : viaje.estadoPago === 'fallido'
+                    ? 'con tu tarjeta · el banco la rechazó'
+                    : 'con tu tarjeta · pendiente'}
           </p>
           {viaje.puntos.descuento > 0 && (
             <p className="mt-1 text-sm font-extrabold text-ty" id="descuento-puntos">
@@ -598,6 +584,13 @@ function Resumen({ viaje, alCerrar }: { viaje: Viaje; alCerrar: () => void }) {
             Ver recibo
           </button>
         </div>
+
+        {viaje.transferirA && (
+          <DatosDeTransferencia
+            valor={viaje.aPagar ?? viaje.precioFinal ?? 0}
+            cuenta={viaje.transferirA}
+          />
+        )}
 
         {viaje.estadoPago === 'fallido' && (
           <p className="w-full max-w-md rounded-xl bg-peligro/15 px-4 py-3 font-bold text-peligro">
@@ -691,6 +684,53 @@ function Resumen({ viaje, alCerrar }: { viaje: Viaje; alCerrar: () => void }) {
         alCerrar={() => setRecibo(false)}
         alReportar={() => void navegar(`/viajes/${viaje.id}`)}
       />
+    </div>
+  );
+}
+
+/** A dónde transferir (pago por transferencia directa al conductor): la llave o cuenta, con botón para copiarla. */
+function DatosDeTransferencia({
+  valor,
+  cuenta,
+}: {
+  valor: number;
+  cuenta: NonNullable<Viaje['transferirA']>;
+}) {
+  const copiar = async (texto: string, mensaje: string) => {
+    try {
+      await navigator.clipboard.writeText(texto);
+      avisar(mensaje, 'exito');
+    } catch {
+      avisar(texto, 'info');
+    }
+  };
+  return (
+    <div
+      id="transferir-a"
+      className="w-full max-w-md space-y-3 rounded-tarjeta border-2 border-ty/60 bg-ty/5 p-4"
+    >
+      <p className="font-extrabold">
+        Transfiere <span className="numeros text-ty">{pesos(valor)}</span> a {cuenta.titular}
+      </p>
+      <button
+        type="button"
+        id="copiar-cuenta"
+        onClick={() => void copiar(cuenta.valor, 'Copiado: ya puedes pegarlo en tu banco')}
+        className="flex min-h-14 w-full items-center justify-between rounded-xl border border-dashed border-ty/60 bg-fondo px-4 text-left"
+      >
+        <span>
+          <span className="block text-xs font-extrabold uppercase tracking-wide text-suave">
+            {cuenta.tipo === 'llave_bre_b'
+              ? 'Llave Bre-B'
+              : `Cuenta${cuenta.banco ? ` · ${cuenta.banco}` : ''}`}
+          </span>
+          <span className="numeros block text-lg font-black">{cuenta.valor}</span>
+        </span>
+        <Icono nombre="copiar" className="text-ty" />
+      </button>
+      <p className="text-sm text-suave">
+        Cuando el conductor vea la transferencia la confirma en su app y queda pagado.
+      </p>
     </div>
   );
 }
