@@ -1,4 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
+import type { MetodoPagoViaje } from '@transportaya/dominio';
 import type { Server } from 'socket.io';
 
 /** Eventos del servidor hacia el conductor (docs/10). */
@@ -34,6 +35,8 @@ export interface EventosAPasajero {
     t: number;
   };
   'viaje:mensaje': MensajeDeViaje;
+  /** El conductor confirmó (o no) lo que recibió en un cobro directo: el pago del viaje cambió de estado. */
+  'viaje:pago': { viajeId: string; estadoPago: 'pagado' | 'fallido' };
   /** Ganó puntos del programa de referidos. */
   'puntos:ganados': PuntosGanados;
 }
@@ -71,7 +74,7 @@ export interface OfertaParaConductor {
   destino: { zona: string; distanciaViajeM: number };
   gananciaEstimada: number;
   precioEstimado: { min: number; max: number };
-  metodoPago: 'efectivo' | 'tarjeta' | 'local' | 'corporativo';
+  metodoPago: MetodoPagoViaje;
   categoria: string;
   tipoServicio: string;
   pasajero: { nombre: string; calificacion: number | null };

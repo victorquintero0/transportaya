@@ -7,6 +7,7 @@ import {
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'motion/react';
 import { useState } from 'react';
+import { AvisoGps } from '../componentes/AvisoGps.tsx';
 import { MapaViaje } from '../componentes/MapaViaje.tsx';
 import { Radar } from '../componentes/Radar.tsx';
 import { Boton } from '@transportaya/ui';
@@ -71,13 +72,28 @@ function Cabecera({ viaje, etapa }: { viaje: ViajeActual; etapa: string }) {
           <Icono nombre="estrella" tamano={14} relleno /> {viaje.pasajero.calificacion.toFixed(1)}
         </Chip>
       )}
-      <Chip tono={viaje.metodoPago === 'efectivo' ? 'aviso' : 'info'}>
-        <Icono nombre={viaje.metodoPago === 'efectivo' ? 'efectivo' : 'tarjeta'} tamano={14} />
+      <Chip
+        tono={
+          viaje.metodoPago === 'efectivo' || viaje.metodoPago === 'transferencia' ? 'aviso' : 'info'
+        }
+      >
+        <Icono
+          nombre={
+            viaje.metodoPago === 'efectivo'
+              ? 'efectivo'
+              : viaje.metodoPago === 'transferencia'
+                ? 'billetera'
+                : 'tarjeta'
+          }
+          tamano={14}
+        />
         {viaje.metodoPago === 'efectivo'
           ? 'Efectivo'
-          : viaje.metodoPago === 'corporativo'
-            ? 'Empresa'
-            : 'Tarjeta'}
+          : viaje.metodoPago === 'transferencia'
+            ? 'Transferencia'
+            : viaje.metodoPago === 'corporativo'
+              ? 'Empresa'
+              : 'Tarjeta'}
       </Chip>
       <BotonChat viaje={viaje} />
       <BotonSos />
@@ -502,6 +518,7 @@ function EnViaje({ viaje }: { viaje: ViajeActual }) {
             <p className="text-sm text-suave">Se calcula con el GPS y se confirma al terminar</p>
           )}
         </div>
+        {!fija && <AvisoGps />}
 
         <div className="grid w-full max-w-md grid-cols-3 gap-3">
           <Medida

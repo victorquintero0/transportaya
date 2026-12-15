@@ -90,7 +90,7 @@ Reglas generales:
 | **PQRS** | Peticiones, quejas, reclamos y sugerencias. |
 | **SOAT** | Seguro obligatorio de accidentes de tránsito. |
 | **RTM** | Revisión técnico-mecánica y de emisiones contaminantes. |
-| **Licencia de tránsito** | Documento de propiedad del vehículo (antes "tarjeta de propiedad"). |
+| **Tarjeta de propiedad** | Documento de propiedad del vehículo (oficialmente «licencia de tránsito»). |
 | **RUNT** | Registro Único Nacional de Tránsito; permite validar licencias, SOAT y RTM. |
 | **SIMIT** | Sistema de información de multas de tránsito. |
 | **Pico y placa** | Restricción municipal de circulación según el último dígito de la placa. |

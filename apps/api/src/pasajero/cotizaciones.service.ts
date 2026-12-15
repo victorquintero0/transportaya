@@ -18,6 +18,7 @@ import { DespachoService } from '../viajes/despacho.service.js';
 import { EmpresaPasajeroService } from '../corporativo/empresa-pasajero.service.js';
 import { ReferidosService } from '../referidos/referidos.service.js';
 import { ParametrosService } from '../operacion/parametros.service.js';
+import { MotorRutasService } from '../rutas/motor-rutas.service.js';
 import { PrecioService } from '../viajes/precio.service.js';
 import { UBICACION_DESTINOS } from './destinos-nacionales.js';
 
@@ -65,6 +66,7 @@ export class CotizacionesService {
     @Inject(ParametrosService) private readonly parametros: ParametrosService,
     @Inject(EmpresaPasajeroService) private readonly empresa: EmpresaPasajeroService,
     @Inject(ReferidosService) private readonly referidos: ReferidosService,
+    @Inject(MotorRutasService) private readonly rutas: MotorRutasService,
   ) {}
 
   /** Destinos con tarifa fija que se ofrecen en la app: los que tienen ubicación conocida (D-29). */
@@ -228,10 +230,16 @@ export class CotizacionesService {
     const t = await this.tarifaVigente(ciudadId, ahora);
     // RN-081: la reserva no lleva dinámica.
     const dinamica = programadoPara ? 1 : await this.dinamicaEn(origen, ahora);
-    const distanciaM = Math.round(distanciaMetros(origen, destino) * FACTOR_RUTA);
+    // La distancia que se cotiza es la real por las calles cuando hay motor de rutas; si no, la recta con rodeo (ADR-0002).
+    // El tiempo siempre sale de la velocidad media de la ciudad (que ya incluye semáforos y trancones): el motor de rutas
+    // calcula sin tráfico y haría ver más barato el tiempo detenido, que es parte del precio.
+    const calculada = await this.rutas.ruta(origen, destino);
+    const distanciaM =
+      calculada?.distanciaM ?? Math.round(distanciaMetros(origen, destino) * FACTOR_RUTA);
     const duracionS = Math.round(distanciaM / (VELOCIDAD_URBANA_KMH / 3.6));
     const detenidoS = estimarTiempoDetenido(duracionS, FRACCION_DETENIDO);
     const expiraEn = new Date(Date.now() + VIGENCIA_COTIZACION_MS);
+    const distanciaFuente = calculada ? ('calles' as const) : ('estimada' as const);
 
     const opciones = [];
     for (const categoria of CATEGORIAS_VEHICULO) {
@@ -280,6 +288,7 @@ export class CotizacionesService {
             ...calculo,
             recargosAplicados: recargos,
             fraccionDetenido: FRACCION_DETENIDO,
+            distanciaFuente,
           },
           programadoPara: programadoPara ?? null,
           expiraEn,
@@ -307,6 +316,8 @@ export class CotizacionesService {
       destino,
       distanciaM,
       duracionS,
+      /** De dónde sale la distancia y, si es por calles, el recorrido para dibujarlo en el mapa. */
+      ruta: { fuente: distanciaFuente, trazo: calculada?.trazo ?? [] },
       expiraEn: expiraEn.toISOString(),
       programadoPara: programadoPara?.toISOString() ?? null,
       opciones,

@@ -11,7 +11,8 @@ concurrency:
 
 jobs:
   verificar:
-    runs-on: ubuntu-latest
+    # Fijo en 24.04: Playwright aún no soporta el chromium de Ubuntu 26.04, que es lo que trae ubuntu-latest ahora.
+    runs-on: ubuntu-24.04
 
     # Las pruebas de integridad de la base de datos corren contra un PostgreSQL con PostGIS real,
     # la misma imagen de infra/docker/docker-compose.yml.

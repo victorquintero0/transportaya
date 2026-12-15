@@ -175,6 +175,7 @@ export function ViajeDetalle() {
                     diferencia del conductor queda como un ajuste de saldo que otra persona debe
                     aprobar.
                     {v.metodoPago !== 'efectivo' &&
+                      v.metodoPago !== 'transferencia' &&
                       ' Con tarjeta ya cobrada solo se puede bajar el precio (se reembolsa la diferencia).'}
                   </>
                 }

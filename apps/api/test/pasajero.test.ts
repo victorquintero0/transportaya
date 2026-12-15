@@ -1,4 +1,4 @@
-import { conductor, pasajero, viaje } from '@transportaya/db';
+import { conductor, movimientoSaldo, pago, pasajero, viaje } from '@transportaya/db';
 import { desplazar } from '@transportaya/dominio';
 import { eq, sql } from 'drizzle-orm';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
@@ -567,6 +567,62 @@ describe.skipIf(!hayBase)('app del pasajero', () => {
       expect(
         (await api.post(`/v1/pasajero/viajes/${v.id}/cancelar`, undefined, intruso.token)).estado,
       ).toBe(404);
+    });
+
+    it('RN-050: pagar por transferencia: el pasajero ve a dónde transferir y el conductor lo confirma', async () => {
+      const { z, c, p, destino } = await escenario('3002100020', '3002100021');
+      const pedido = await pedirViaje(p, z, destino, { metodoPago: 'transferencia' });
+      expect(pedido.respuesta.estado).toBe(201);
+      const v = pedido.respuesta.cuerpo;
+      expect(v).toMatchObject({ metodoPago: 'transferencia', transferirA: null });
+      await aceptar(c, v.id);
+      await llegarEIniciar(p, c, v.id, z);
+
+      // durante el viaje no se muestra la llave del conductor
+      const enCurso = (await api.get<any>('/v1/pasajero/viaje-actual', p.token)).cuerpo.viaje;
+      expect(enCurso.transferirA).toBeNull();
+
+      const fin = await finalizarViaje(c, v.id);
+      expect(fin.estado).toBe(200);
+      // el conductor cobra "directo": debe la comisión, igual que en efectivo (RN-061)
+      expect(fin.cuerpo.metodoPago).toBe('transferencia');
+      expect(fin.cuerpo.cobrarEnEfectivo).toBe(fin.cuerpo.precioFinal);
+      const libro = await api.bd.db
+        .select()
+        .from(movimientoSaldo)
+        .where(eq(movimientoSaldo.viajeId, v.id));
+      expect(libro).toEqual([
+        expect.objectContaining({ tipo: 'comision_viaje_efectivo', monto: -fin.cuerpo.comision }),
+      ]);
+      const [cobro] = await api.bd.db.select().from(pago).where(eq(pago.viajeId, v.id));
+      expect(cobro).toMatchObject({ tipo: 'transferencia', estado: 'pendiente' });
+
+      // al terminar, el pasajero ve la llave Bre-B de su conductor (la que registró) y cuánto transferir
+      const resumen = (await api.get<any>('/v1/pasajero/viaje-actual', p.token)).cuerpo.viaje;
+      expect(resumen.transferirA).toMatchObject({
+        titular: 'Carlos P.',
+        tipo: 'llave_bre_b',
+        valor: '3002100021',
+      });
+      expect(resumen.aPagar).toBe(fin.cuerpo.precioFinal);
+
+      // el recibo lo dice, y otra persona no puede ver la llave
+      const recibo = (await api.get<any>(`/v1/pasajero/viajes/${v.id}/recibo`, p.token)).cuerpo;
+      expect(recibo.metodoPago).toBe('transferencia');
+      const intruso = await nuevoPasajero('3002100022');
+      expect((await api.get(`/v1/pasajero/viajes/${v.id}`, intruso.token)).estado).toBe(404);
+
+      // el conductor confirma que le llegó y ya no se muestra a dónde transferir; el pasajero se entera al instante
+      const rec = await api.post<any>(
+        `/v1/conductor/viajes/${v.id}/efectivo-recibido`,
+        { monto: fin.cuerpo.precioFinal },
+        c.accessToken,
+      );
+      expect(rec.cuerpo).toEqual({ completo: true, faltante: 0 });
+      const aviso = await p.socket!.esperar('viaje:pago', (d: any) => d.viajeId === v.id);
+      expect(aviso).toMatchObject({ estadoPago: 'pagado' });
+      const despues = (await api.get<any>('/v1/pasajero/viaje-actual', p.token)).cuerpo.viaje;
+      expect(despues).toMatchObject({ estadoPago: 'pagado', transferirA: null });
     });
 
     it('un solo viaje a la vez, y una cotización sirve una sola vez y vence', async () => {

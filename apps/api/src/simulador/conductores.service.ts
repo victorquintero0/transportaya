@@ -4,6 +4,7 @@ import {
   ciudad,
   conductor,
   conductorVehiculo,
+  cuentaPagoConductor,
   sesionConductor,
   usuario,
   vehiculo,
@@ -19,6 +20,7 @@ import { Inject, Injectable, Logger, type OnModuleDestroy } from '@nestjs/common
 import { eq, sql } from 'drizzle-orm';
 import { BaseDeDatos } from '../bd/bd.module.js';
 import { conflicto } from '../comun/errores.js';
+import { CifradoService } from '../conductor/cifrado.service.js';
 import { UbicacionesService } from '../conductor/ubicaciones.service.js';
 import { UbicacionStore } from '../conductor/ubicacion.store.js';
 import { DespachoService } from '../viajes/despacho.service.js';
@@ -82,6 +84,7 @@ export class ConductoresSimuladosService implements OnModuleDestroy {
     @Inject(UbicacionesService) private readonly ubicaciones: UbicacionesService,
     @Inject(DespachoService) private readonly despacho: DespachoService,
     @Inject(ViajesService) private readonly viajes: ViajesService,
+    @Inject(CifradoService) private readonly cifrado: CifradoService,
   ) {}
 
   onModuleDestroy(): void {
@@ -157,6 +160,13 @@ export class ConductoresSimuladosService implements OnModuleDestroy {
           .insert(conductorVehiculo)
           .values({ conductorId: persona!.id, vehiculoId: v!.id, relacion: 'propietario' });
         await tx.insert(sesionConductor).values({ conductorId: persona!.id, vehiculoId: v!.id });
+        // Una llave de prueba, para que los viajes que se pagan por transferencia tengan a dónde transferir.
+        await tx.insert(cuentaPagoConductor).values({
+          conductorId: persona!.id,
+          tipo: 'llave_bre_b',
+          valorCifrado: this.cifrado.cifrar(`@${nombre.toLowerCase().replace(/[^a-z]+/g, '.')}`),
+          verificada: true,
+        });
         return persona!.id;
       });
 
@@ -347,8 +357,22 @@ export class ConductoresSimuladosService implements OnModuleDestroy {
             tiempoDetenidoS: r.tiempoDetenidoS,
             duracionS: Math.max(r.duracionS, 1),
           });
-          if (bot.metodoPago === 'efectivo')
+          if (bot.metodoPago === 'efectivo') {
             await this.viajes.efectivoRecibido(bot.id, bot.viajeId!, fin.cobrarEnEfectivo);
+          } else if (bot.metodoPago === 'transferencia') {
+            // La transferencia no es instantánea: el conductor de mentira "la ve llegar" unos segundos después, y mientras
+            // tanto el pasajero tiene tiempo de ver a dónde transferir.
+            const { id, viajeId } = { id: bot.id, viajeId: bot.viajeId! };
+            setTimeout(() => {
+              this.viajes
+                .efectivoRecibido(id, viajeId, fin.cobrarEnEfectivo)
+                .catch((e: unknown) =>
+                  this.log.warn(
+                    `El conductor de prueba no pudo confirmar la transferencia: ${String(e)}`,
+                  ),
+                );
+            }, 25_000).unref();
+          }
           await this.viajes
             .calificar(bot.id, bot.viajeId!, { estrellas: 5, etiquetas: ['Amable'] })
             .catch(() => undefined);

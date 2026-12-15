@@ -24,6 +24,9 @@ const esquema = z
     /** Token con el que Prometheus consulta `/v1/metricas`. En producción, sin token, esa ruta no existe. */
     METRICAS_TOKEN: z.string().min(16).optional(),
     ALMACENAMIENTO_DIR: z.string().default('.almacenamiento'),
+    /** Motor de rutas OSRM (p. ej. http://osrm:5000): da la distancia real por las calles y el trazo. Sin él se estima en línea recta. */
+    OSRM_URL: z.preprocess((v) => (v === '' ? undefined : v), z.string().url().optional()),
+    OSRM_TIMEOUT_MS: z.coerce.number().int().min(200).max(10_000).default(2500),
     /** Llave Bre-B de TransporteYa a la que los conductores pagan su comisión (D-04). Pendiente de definir por Finanzas. */
     LLAVE_BRE_B_EMPRESA: z.string().trim().min(3).optional(),
     CORS_ORIGENES: z

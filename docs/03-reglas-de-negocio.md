@@ -90,6 +90,14 @@ Convenciones generales:
   4. Mientras no haya señal, la app **acumula las mediciones localmente** y las completa al reconectar; un tramo sin GPS se
      marca y se estima con la ruta del servidor.
   5. Un punto se considera **detenido** cuando la velocidad es menor a `[3 km/h]` durante al menos `[10 s]`: umbrales pendientes de calibrar en el piloto.
+  6. **Cómo se mide** ([D-50](13-decisiones-pendientes-y-riesgos.md)). Se descartan las lecturas con precisión peor que `[50 m]` y los saltos
+     que ningún vehículo podría hacer. **Con la velocidad que entrega el teléfono** (efecto Doppler) la distancia es esa velocidad por
+     el tiempo, y la posición solo sirve para dudar: si dice que el vehículo se movió menos, se cobra lo menor, y un rebote del GPS
+     no suma. **Sin esa velocidad** se mide entre puntos separados más que el ruido del GPS (`[2 ×]` la precisión que reporta), para
+     que el temblor de un vehículo quieto no cuente como recorrido. Si la velocidad dice «detenido» y el vehículo se aleja más de
+     `[10 s]`, se deja de creer en ella `[1 min]` (el doble si se repite).
+  7. La app y el servidor usan **el mismo cálculo** (`Taximetro` en `packages/dominio`), así la verificación del punto 2 compara medidas
+     hechas igual. La app avisa al conductor cuando el GPS no responde o la señal es débil (`[±50 m]`).
 - **RN-014** Toda tarifa tiene **vigencia** (desde/hasta) y **versión**. Cada viaje guarda la versión de
   tarifa con la que se cotizó para poder auditarla.
 
@@ -178,6 +186,7 @@ El simulador de la App Operación y las pruebas automáticas del paquete `domini
   | Método | Fase | Cuándo se cobra |
   |---|---|---|
   | Efectivo | MVP | El pasajero paga al conductor al finalizar |
+  | Transferencia directa al conductor (Bre-B, Nequi) | MVP | Al finalizar, el pasajero ve la llave del conductor y le transfiere; el conductor confirma que le llegó (RN-055). Se trata como efectivo para la comisión (RN-061) |
   | Tarjeta crédito/débito (tokenizada) | MVP | Cobro automático al finalizar |
   | Métodos locales (Nequi, PSE, Bre-B u otros) | F2 | El pasajero confirma el pago en la app al finalizar |
   | Cuenta corporativa | F3 | A crédito; se cobra en el estado de cuenta mensual |
@@ -193,8 +202,10 @@ El simulador de la App Operación y las pruebas automáticas del paquete `domini
   pago igual**: el riesgo lo asume TransporteYa.
 - **RN-054** Con métodos locales que exigen confirmación del pasajero, el conductor puede finalizar el
   viaje aunque el pago esté pendiente. Si no se paga en `[15 min]`, aplica RN-053.
-- **RN-055** En efectivo, el conductor confirma en la app el valor recibido. Si recibe menos, lo reporta
-  y se crea un ticket de soporte.
+- **RN-055** En efectivo o por transferencia, el conductor confirma en la app el valor recibido. Si recibe menos, lo reporta
+  y se crea un ticket de soporte, y la diferencia queda como deuda del pasajero (RN-053). En una transferencia, la app del
+  pasajero muestra la llave (o cuenta) del conductor **solo a ese pasajero, solo de ese viaje y solo mientras el pago está
+  pendiente**; ver [D-49](13-decisiones-pendientes-y-riesgos.md) y [R-17](13-decisiones-pendientes-y-riesgos.md).
 - **RN-056** **Propinas:** solo por medios electrónicos, hasta `[24 h]` después del viaje; van **100 %**
   al conductor, sin comisión.
 - **RN-057** Después de cada viaje se envía un **recibo** por correo. El recibo no es factura electrónica
@@ -217,7 +228,7 @@ El simulador de la App Operación y las pruebas automáticas del paquete `domini
   | Movimiento | Signo | Origen |
   |---|---|---|
   | `ingreso_viaje_electronico` | + | Viaje pagado con tarjeta o método local (tarifa − comisión) |
-  | `comision_viaje_efectivo` | − | Viaje pagado en efectivo: el conductor ya tiene el dinero y debe la comisión |
+  | `comision_viaje_efectivo` | − | Viaje pagado en efectivo o por transferencia directa: el conductor ya tiene el dinero y debe la comisión |
   | `peaje` | + | Peajes de viajes pagados electrónicamente |
   | `propina` | + | Propina del pasajero |
   | `cancelacion` | + / − | Tarifa de cancelación o pasajero ausente (neto de comisión) |
@@ -333,7 +344,7 @@ El simulador de la App Operación y las pruebas automáticas del paquete `domini
 
   | Del conductor | Del vehículo |
   |---|---|
-  | Documento de identidad: cédula de ciudadanía, cédula de extranjería o PPT | Licencia de tránsito |
+  | Documento de identidad: cédula de ciudadanía, cédula de extranjería o PPT | Tarjeta de propiedad |
   | Licencia de conducción vigente categoría **B1** ([D-01](13-decisiones-pendientes-y-riesgos.md)) | SOAT vigente |
   | Certificados de antecedentes: judiciales, disciplinarios, fiscales y medidas correctivas | **Revisión técnico-mecánica** vigente |
   | Consulta de multas pendientes (SIMIT) | **Seguro todo riesgo** vigente ([D-14](13-decisiones-pendientes-y-riesgos.md)) |

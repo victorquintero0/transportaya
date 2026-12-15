@@ -106,6 +106,7 @@ export function Ganancias() {
           <Dato titulo="Cobrado en viajes" valor={pesos(d?.bruto ?? 0)} />
           <Dato titulo="Comisión" valor={`− ${pesos(d?.comision ?? 0)}`} />
           <Dato titulo="En efectivo" valor={pesos(d?.efectivo ?? 0)} />
+          <Dato titulo="Por transferencia" valor={pesos(d?.transferencia ?? 0)} />
           <Dato titulo="Por la app" valor={pesos(d?.electronico ?? 0)} />
           <Dato titulo="Recorrido" valor={distancia(d?.distanciaM ?? 0)} />
           <Dato titulo="Conectado" valor={duracion((d?.horasConectado ?? 0) * 3600)} />
@@ -162,7 +163,7 @@ function CuentaConTransporteYa() {
                   Debes {pesos(s.deuda)}
                 </p>
                 <p className="mt-1 text-suave">
-                  Es la comisión de tus viajes en efectivo.{' '}
+                  Es la comisión de tus viajes en efectivo y por transferencia.{' '}
                   {s.bloqueadoPorDeuda
                     ? 'Págala para volver a conectarte.'
                     : 'Págala antes de que termine el día siguiente para no quedar bloqueado.'}
@@ -354,7 +355,7 @@ function Paso({ n }: { n: number }) {
 
 const ICONO_MOVIMIENTO: Record<string, { icono: NombreIcono; texto: string }> = {
   ingreso_viaje_electronico: { icono: 'tarjeta', texto: 'Viaje pagado en la app' },
-  comision_viaje_efectivo: { icono: 'efectivo', texto: 'Comisión de viaje en efectivo' },
+  comision_viaje_efectivo: { icono: 'efectivo', texto: 'Comisión de viaje cobrado directo' },
   peaje: { icono: 'carro', texto: 'Peaje' },
   propina: { icono: 'estrella', texto: 'Propina' },
   cancelacion: { icono: 'cerrar', texto: 'Cancelación' },

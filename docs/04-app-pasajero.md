@@ -149,15 +149,15 @@ Código en `apps/pasajero`; la prueba con navegador real está en `apps/e2e`.
 | Pantalla | Qué hace |
 |---|---|
 | **Entrar** y **Bienvenida** | Celular + código (simulado), nombre y **autorización de datos** (PAS-01, PAS-02). Sin aceptar no se puede pedir |
-| **Inicio** | Mapa, "te recogemos en…" con la ubicación del teléfono (solo se pide al fijar la recogida, PAS-20), "¿A dónde vas?", Casa y Trabajo, recientes y viajes a otras ciudades |
+| **Inicio** | Mapa, "te recogemos en…" con la ubicación del teléfono (solo se pide al fijar la recogida, PAS-20; se escuchan unos segundos y se queda con la lectura más precisa, y si es aproximada avisa y deja volver a ubicarse), "¿A dónde vas?", Casa y Trabajo, recientes y viajes a otras ciudades |
 | **Buscar destino** | Lugares y barrios (sin importar tildes), direcciones al estilo colombiano (`Cra 23 # 62-14`, marcadas como aproximadas), lugares guardados y recientes (PAS-21) |
-| **Cotizar** | Tres categorías con rango de precio, recargo de categoría, tiempo de llegada y aviso de dinámica; efectivo o tarjeta; nota para el conductor; «Ahora» o **reservar para más tarde** (PAS-22, PAS-23, PAS-25) |
+| **Cotizar** | Tres categorías con rango de precio, recargo de categoría, tiempo de llegada y aviso de dinámica; efectivo, **transferencia** o tarjeta; el recorrido real por las calles dibujado en el mapa cuando hay motor de rutas; nota para el conductor; «Ahora» o **reservar para más tarde** (PAS-22, PAS-23, PAS-25) |
 | **Cuenta → Mi empresa** | Las invitaciones de empresas (aceptar o rechazar) y la empresa a la que pertenece la persona, con aviso si su perfil corporativo está suspendido (PAS-60) |
 | **Mis reservas** | Las reservas abiertas con su hora y estado («Buscaremos conductor», «Conductor confirmado»…); el detalle muestra el conductor confirmado y permite cancelar, avisando si ya cuesta (RN-084, RN-089). Se entra desde Inicio |
 | **Otra ciudad** | Destinos con tarifa fija, solo ida o ida y vuelta, con el valor cerrado antes de confirmar (PAS-26) |
 | **Buscando** | Radar sobre la recogida, cuenta regresiva de los 2 minutos y cancelar sin costo. Si nadie acepta, lo explica y deja reintentar sin volver a escribir el destino |
 | **Conductor en camino / en viaje** | Mapa con el carro en vivo y el tiempo que falta, **PIN** grande, conductor con calificación, vehículo y **placa**, chat con respuestas rápidas, compartir el viaje, **SOS** (mantener 2 s) y cancelar con el costo claro antes de confirmar (PAS-30 a PAS-36) |
-| **Resumen** | Precio final, calificación con etiquetas, propina para viajes con tarjeta y recibo con cada concepto (PAS-40 a PAS-43) |
+| **Resumen** | Precio final (con transferencia: a dónde transferir, con botón para copiar la llave), calificación con etiquetas, propina para viajes con tarjeta y recibo con cada concepto (PAS-40 a PAS-43) |
 | **Mis viajes** | Historial con filtros, detalle, recibo (se guarda como PDF desde el navegador), pedir de nuevo y reportar un problema (PAS-44, PAS-50, PAS-51) |
 | **Pagos** | Tarjetas (la tarjeta nunca se guarda: solo el token), predeterminada, y pago de la deuda (PAS-10, PAS-11, PAS-13) |
 | **Cuenta → Puntos e invitados** | Mi código con «Invitar» (menú de compartir del teléfono), «¿Alguien te invitó?» para escribir un código, mis puntos con lo que valen, mis invitados y el historial. En **Cotizar** aparece «Usar mis puntos» con el descuento; el resumen y el recibo muestran lo ahorrado (PAS-80) |

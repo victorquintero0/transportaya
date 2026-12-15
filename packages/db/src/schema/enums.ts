@@ -5,6 +5,7 @@ import {
   ESTADOS_PAGO,
   ESTADOS_VIAJE,
   ESTADOS_VINCULO,
+  METODOS_PAGO_VIAJE,
   ROLES_INTERNOS,
   ROLES_REFERIDO,
   TIPOS_MOVIMIENTO,
@@ -91,14 +92,9 @@ export const tipoZona = pgEnum('tipo_zona', [
 ]);
 export const modalidadRuta = pgEnum('modalidad_ruta', ['solo_ida', 'ida_y_vuelta']);
 
-export const metodoPagoViaje = pgEnum('metodo_pago_viaje', [
-  'efectivo',
-  'tarjeta',
-  'local',
-  'corporativo',
-]);
+export const metodoPagoViaje = pgEnum('metodo_pago_viaje', METODOS_PAGO_VIAJE);
 export const tipoMetodoPago = pgEnum('tipo_metodo_pago', ['tarjeta', 'nequi', 'pse', 'bre_b']);
-export const tipoPago = pgEnum('tipo_pago', ['efectivo', 'electronico']);
+export const tipoPago = pgEnum('tipo_pago', ['efectivo', 'electronico', 'transferencia']);
 export const actorTipo = pgEnum('actor_tipo', ['pasajero', 'conductor', 'operacion', 'sistema']);
 export const resultadoOferta = pgEnum('resultado_oferta', [
   'pendiente',

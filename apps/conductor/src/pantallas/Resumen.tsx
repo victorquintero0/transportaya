@@ -20,7 +20,9 @@ const ETIQUETAS_MALAS = ['Demoró mucho', 'Trato irrespetuoso', 'Dejó sucio el 
 
 /** Lo que pasa justo al terminar un viaje: ver cuánto ganaste, confirmar el efectivo y calificar. */
 export function Resumen({ resultado }: { resultado: ResultadoFinalizar }) {
-  const cobraEfectivo = resultado.cobrarEnEfectivo > 0 && resultado.metodoPago === 'efectivo';
+  const cobraEfectivo =
+    resultado.cobrarEnEfectivo > 0 &&
+    (resultado.metodoPago === 'efectivo' || resultado.metodoPago === 'transferencia');
   const [paso, setPaso] = useState<'resumen' | 'cobro' | 'calificar'>('resumen');
   const siguiente = () => setPaso(cobraEfectivo ? 'cobro' : 'calificar');
 
@@ -115,7 +117,7 @@ function Ganaste({ resultado, alSeguir }: { resultado: ResultadoFinalizar; alSeg
             id="aviso-puntos"
           >
             El pasajero pagó {pesos(resultado.descuentoPuntos)} menos con sus puntos.
-            {resultado.metodoPago === 'efectivo'
+            {resultado.metodoPago === 'efectivo' || resultado.metodoPago === 'transferencia'
               ? ' TransporteYa te lo abona: tu ganancia no cambia.'
               : ' Tu ganancia no cambia.'}
           </p>
@@ -162,16 +164,17 @@ function CobroEfectivo({
     onError: (e) => avisar(mensajeDe(e), 'error'),
   });
   const monto = Number(texto || 0);
+  const porTransferencia = resultado.metodoPago === 'transferencia';
 
   return (
     <>
       <div className="area-segura-arriba flex flex-1 flex-col items-center gap-5 px-5 pt-8 text-center">
         <span className="grid size-20 place-items-center rounded-full bg-sol/15 text-sol">
-          <Icono nombre="efectivo" tamano={44} />
+          <Icono nombre={porTransferencia ? 'billetera' : 'efectivo'} tamano={44} />
         </span>
         <div>
           <p className="text-sm font-extrabold uppercase tracking-wide text-suave">
-            Cobra en efectivo
+            {porTransferencia ? 'Cobra por transferencia' : 'Cobra en efectivo'}
           </p>
           <p className="numeros text-6xl font-black text-sol" id="cobrar-efectivo">
             {pesos(resultado.cobrarEnEfectivo)}
@@ -179,7 +182,11 @@ function CobroEfectivo({
         </div>
         {otro ? (
           <div className="w-full max-w-xs space-y-3">
-            <p className="text-lg font-bold text-suave">¿Cuánto te dio el pasajero?</p>
+            <p className="text-lg font-bold text-suave">
+              {porTransferencia
+                ? '¿Cuánto te transfirió el pasajero?'
+                : '¿Cuánto te dio el pasajero?'}
+            </p>
             <p className="numeros min-h-12 text-4xl font-black" aria-live="polite">
               {texto ? pesos(monto) : '$ 0'}
             </p>
@@ -201,7 +208,9 @@ function CobroEfectivo({
           </div>
         ) : (
           <p className="max-w-xs text-lg text-suave">
-            Confirma que recibiste el valor completo del viaje.
+            {porTransferencia
+              ? 'El pasajero ve tu llave en su app. Revisa tu app del banco y confirma cuando te llegue el valor completo.'
+              : 'Confirma que recibiste el valor completo del viaje.'}
           </p>
         )}
       </div>
@@ -226,10 +235,10 @@ function CobroEfectivo({
               cargando={confirmar.isPending}
               alPulsar={() => confirmar.mutate(resultado.cobrarEnEfectivo)}
             >
-              Recibí {pesos(resultado.cobrarEnEfectivo)}
+              {porTransferencia ? 'Ya me llegó' : 'Recibí'} {pesos(resultado.cobrarEnEfectivo)}
             </Boton>
             <Boton variante="secundario" alPulsar={() => setOtro(true)}>
-              Recibí otro valor
+              {porTransferencia ? 'Me llegó otro valor' : 'Recibí otro valor'}
             </Boton>
           </>
         )}

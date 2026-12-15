@@ -18,7 +18,7 @@ import {
 } from '@transportaya/ui';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'motion/react';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { Mapa } from '../componentes/Mapa.tsx';
 import { usePedido } from '../estado/pedido.ts';
@@ -81,6 +81,12 @@ export function Cotizar() {
     retry: false,
   });
 
+  // El recorrido por las calles, estable entre renders para que el mapa no se reencuadre cada vez.
+  const trazoCalles = useMemo(
+    () => cot.data?.ruta?.trazo.map(([lat, lng]) => ({ lat, lng })) ?? null,
+    [cot.data],
+  );
+
   const opciones = cot.data?.opciones ?? [];
   // Si el pasajero no ha elegido, se propone la primera categoría con conductores cerca; si ninguna, la primera.
   const opcion =
@@ -113,7 +119,13 @@ export function Cotizar() {
     mutationFn: () =>
       api.post<Viaje>('/v1/pasajero/viajes', {
         cotizacionId: opcion!.id,
-        metodoPago: pagaConEmpresa ? 'corporativo' : pagaConTarjeta ? 'tarjeta' : 'efectivo',
+        metodoPago: pagaConEmpresa
+          ? 'corporativo'
+          : pagaConTarjeta
+            ? 'tarjeta'
+            : metodoPago === 'transferencia'
+              ? 'transferencia'
+              : 'efectivo',
         ...(pagaConTarjeta ? { metodoPagoId: tarjeta!.id } : {}),
         ...(pagaConEmpresa
           ? {
@@ -183,6 +195,7 @@ export function Cotizar() {
           origen={origen}
           destino={destino}
           ruta={{ desde: origen, hasta: destino }}
+          trazo={trazoCalles}
           etiquetaDestino={destino.titulo}
           reservaInferior={36}
           reservaSuperior={56}
@@ -337,7 +350,15 @@ export function Cotizar() {
               className="flex min-h-14 items-center gap-3 rounded-2xl border border-borde bg-superficie px-4 text-left"
             >
               <Icono
-                nombre={pagaConEmpresa ? 'maletin' : pagaConTarjeta ? 'tarjeta' : 'efectivo'}
+                nombre={
+                  pagaConEmpresa
+                    ? 'maletin'
+                    : pagaConTarjeta
+                      ? 'tarjeta'
+                      : metodoPago === 'transferencia'
+                        ? 'billetera'
+                        : 'efectivo'
+                }
                 className="text-ty"
               />
               <span className="flex-1 font-extrabold">
@@ -345,7 +366,9 @@ export function Cotizar() {
                   ? `Empresa · ${vinculo.empresa.nombre}`
                   : pagaConTarjeta
                     ? `${tarjeta!.marca ?? 'Tarjeta'} •••• ${tarjeta!.ultimos4}`
-                    : 'Efectivo'}
+                    : metodoPago === 'transferencia'
+                      ? 'Transferencia'
+                      : 'Efectivo'}
               </span>
               <span className="text-sm font-extrabold text-ty">Cambiar</span>
             </button>
@@ -471,12 +494,25 @@ export function Cotizar() {
             />
           )}
           <OpcionPago
-            activa={metodoPago === 'efectivo' || (!tarjeta && metodoPago !== 'corporativo')}
+            activa={
+              metodoPago === 'efectivo' ||
+              (!tarjeta && metodoPago !== 'corporativo' && metodoPago !== 'transferencia')
+            }
             icono="efectivo"
             titulo="Efectivo"
             detalle="Le pagas al conductor al terminar"
             alPulsar={() => {
               usePedido.getState().ponerMetodo('efectivo');
+              setPagos(false);
+            }}
+          />
+          <OpcionPago
+            activa={metodoPago === 'transferencia'}
+            icono="billetera"
+            titulo="Transferencia"
+            detalle="Al terminar, transfieres al conductor (Bre-B o Nequi)"
+            alPulsar={() => {
+              usePedido.getState().ponerMetodo('transferencia');
               setPagos(false);
             }}
           />

@@ -70,7 +70,7 @@ const VELOCIDAD_URBANA_KMH = 22;
 
 export interface OpcionesViajeDemo {
   distanciaKm?: number | undefined;
-  metodoPago?: 'efectivo' | 'tarjeta' | undefined;
+  metodoPago?: 'efectivo' | 'transferencia' | 'tarjeta' | undefined;
   nacional?: boolean | undefined;
   destinoNacional?: string | undefined;
 }

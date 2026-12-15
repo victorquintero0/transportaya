@@ -1,5 +1,6 @@
 import {
   Boton,
+  calidadDePrecision,
   Icono,
   Logo,
   api,
@@ -7,6 +8,7 @@ import {
   mensajeDe,
   primerNombre,
   saludo,
+  textoPrecision,
   vibrar,
 } from '@transportaya/ui';
 import { useQuery } from '@tanstack/react-query';
@@ -153,6 +155,28 @@ export function Inicio() {
               </span>
               <span className="text-sm font-extrabold text-ty">Cambiar</span>
             </button>
+
+            {origen.precisionM !== undefined &&
+              calidadDePrecision(origen.precisionM) !== 'buena' && (
+                <div
+                  id="aviso-precision"
+                  className="flex items-start gap-3 rounded-xl bg-sol/10 px-4 py-3 text-sm"
+                >
+                  <Icono nombre="alerta" tamano={18} className="mt-0.5 shrink-0 text-sol" />
+                  <p className="flex-1 text-sol">
+                    <b>Tu ubicación es aproximada ({textoPrecision(origen.precisionM)}).</b> Revisa
+                    que el punto de recogida sea el correcto.{' '}
+                    <button
+                      type="button"
+                      id="volver-a-ubicar"
+                      onClick={() => void pedirUbicacion()}
+                      className="min-h-8 font-extrabold underline"
+                    >
+                      Volver a ubicarme
+                    </button>
+                  </p>
+                </div>
+              )}
 
             <button
               id="a-donde-vas"

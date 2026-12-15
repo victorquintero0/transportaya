@@ -10,7 +10,7 @@ export type EstadoViaje =
   | 'cancelado'
   | 'sin_conductor';
 
-export type MetodoPago = 'efectivo' | 'tarjeta' | 'corporativo';
+export type MetodoPago = 'efectivo' | 'transferencia' | 'tarjeta' | 'corporativo';
 
 export interface Perfil {
   usuario: { id: string; nombre: string; telefono: string; email: string | null };
@@ -52,6 +52,8 @@ export interface PuntoDeViaje {
   direccion: string;
   /** Nombre corto para mostrar. */
   titulo: string;
+  /** Si el punto salió del GPS del teléfono: radio de error que reportó, en metros. */
+  precisionM?: number;
 }
 
 export interface RutaNacional {
@@ -88,6 +90,8 @@ export interface Cotizacion {
   /** Si se cotizó una reserva, la hora del servicio. */
   programadoPara: string | null;
   opciones: OpcionCotizacion[];
+  /** De dónde sale la distancia (por calles, o estimada en línea recta) y el recorrido para dibujarlo. */
+  ruta?: { fuente: 'calles' | 'estimada'; trazo: [number, number][] };
   /** El saldo de puntos de la persona y las reglas para canjearlos. */
   puntos: { activo: boolean; saldo: number; valorPunto: number; topeDescuentoPct: number };
 }
@@ -142,6 +146,13 @@ export interface Viaje {
   peajes?: number;
   propina: number;
   conductor: ConductorAsignado | null;
+  /** Con pago por transferencia, a dónde transferir al terminar el viaje (solo mientras está pendiente). */
+  transferirA: {
+    titular: string;
+    tipo: 'llave_bre_b' | 'cuenta_bancaria';
+    valor: string;
+    banco: string | null;
+  } | null;
   tiempos: {
     solicitadoEn: string;
     aceptadoEn: string | null;

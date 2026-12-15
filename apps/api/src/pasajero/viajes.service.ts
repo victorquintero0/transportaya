@@ -30,6 +30,7 @@ import { conflicto, ErrorNegocio, noEncontrado } from '../comun/errores.js';
 import { EmpresaPasajeroService } from '../corporativo/empresa-pasajero.service.js';
 import { ReferidosService } from '../referidos/referidos.service.js';
 import { ParametrosService } from '../operacion/parametros.service.js';
+import { PerfilService as PerfilConductorService } from '../conductor/perfil.service.js';
 import { UbicacionStore } from '../conductor/ubicacion.store.js';
 import { CancelacionPasajeroService } from '../viajes/cancelacion-pasajero.service.js';
 import { DespachoService } from '../viajes/despacho.service.js';
@@ -77,6 +78,7 @@ export class ViajesPasajeroService {
     @Inject(ParametrosService) private readonly parametros: ParametrosService,
     @Inject(EmpresaPasajeroService) private readonly empresa: EmpresaPasajeroService,
     @Inject(ReferidosService) private readonly referidos: ReferidosService,
+    @Inject(PerfilConductorService) private readonly perfilConductor: PerfilConductorService,
   ) {}
 
   /** PAS-24: confirma un viaje a partir de una cotización y empieza a buscar conductor. */
@@ -84,7 +86,7 @@ export class ViajesPasajeroService {
     pasajeroId: string,
     d: {
       cotizacionId: string;
-      metodoPago: 'efectivo' | 'tarjeta' | 'corporativo';
+      metodoPago: 'efectivo' | 'transferencia' | 'tarjeta' | 'corporativo';
       metodoPagoId?: string | undefined;
       nota?: string | undefined;
       /** Solo con pago corporativo (PAS-61): a qué centro de costo se carga y para qué es el viaje. */
@@ -301,6 +303,12 @@ export class ViajesPasajeroService {
     if (!v) throw noEncontrado('VIAJE_NO_ENCONTRADO', 'No encontramos ese viaje');
 
     let conductorInfo = null;
+    let transferirA: {
+      titular: string;
+      tipo: 'llave_bre_b' | 'cuenta_bancaria';
+      valor: string;
+      banco: string | null;
+    } | null = null;
     // En una reserva ya confirmada se muestra el conductor que la tomó, antes de que empiece el servicio.
     const idConductor =
       v.conductorId ??
@@ -351,6 +359,25 @@ export class ViajesPasajeroService {
           hacia: v.estado === 'en_curso' ? ('destino' as const) : ('recogida' as const),
         };
       }
+    }
+
+    // Con transferencia, al terminar el pasajero necesita saber a dónde transferir. La llave se le muestra solo a él, solo
+    // en este viaje y solo mientras el pago está pendiente (RN-050); no se guarda en la respuesta del resto del tiempo.
+    if (
+      v.metodoPago === 'transferencia' &&
+      v.estado === 'finalizado' &&
+      v.estadoPago === 'pendiente' &&
+      v.conductorId &&
+      conductorInfo
+    ) {
+      const cuenta = await this.perfilConductor.cuentaPagoActiva(v.conductorId, db);
+      if (cuenta)
+        transferirA = {
+          titular: conductorInfo.nombre,
+          tipo: cuenta.tipo,
+          valor: cuenta.valor,
+          banco: cuenta.banco,
+        };
     }
 
     const [califico] = await db
@@ -424,6 +451,7 @@ export class ViajesPasajeroService {
       peajes: v.peajes,
       propina: v.propina,
       conductor: conductorInfo,
+      transferirA,
       tiempos: {
         solicitadoEn: v.solicitadoEn.toISOString(),
         aceptadoEn: v.aceptadoEn?.toISOString() ?? null,

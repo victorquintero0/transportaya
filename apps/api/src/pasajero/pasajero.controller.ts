@@ -65,7 +65,7 @@ const cotizar = z
   .refine((c) => c.destino || c.ruta, 'Indica a dónde vas');
 const crearViaje = z.object({
   cotizacionId: z.string().uuid(),
-  metodoPago: z.enum(['efectivo', 'tarjeta', 'corporativo']),
+  metodoPago: z.enum(['efectivo', 'transferencia', 'tarjeta', 'corporativo']),
   metodoPagoId: z.string().uuid().optional(),
   nota: z.string().trim().max(140).optional(),
   centroCostoId: z.string().uuid().optional(),

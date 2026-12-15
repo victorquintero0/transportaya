@@ -85,7 +85,7 @@ export class SimuladorController {
       z
         .object({
           distanciaKm: z.number().min(0.5).max(40).optional(),
-          metodoPago: z.enum(['efectivo', 'tarjeta']).optional(),
+          metodoPago: z.enum(['efectivo', 'transferencia', 'tarjeta']).optional(),
           nacional: z.boolean().optional(),
           destinoNacional: z.string().max(40).optional(),
         })

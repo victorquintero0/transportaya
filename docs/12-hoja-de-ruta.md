@@ -57,7 +57,8 @@ flowchart LR
 | Observabilidad: registro JSON con identificador de solicitud, métricas, salud, pantalla Sistema y alertas ([doc 15](15-observabilidad-y-privacidad.md)) | Hecho; falta Alertmanager y trazas |
 | Protección de datos: política versionada, derechos del titular, anonimización, retención y particiones automáticas ([doc 15](15-observabilidad-y-privacidad.md)) | Hecho; falta revisión de Legal, RNBD |
 | Referidos y puntos: código personal, puntos al primer viaje, descuento en viajes y abono a la comisión, con revisión en Operación ([RN-150 a RN-159](03-reglas-de-negocio.md), D-46 a D-48) | Hecho |
-| Servicios de mapas propios (PMTiles, OSRM, Photon) y prueba de direcciones | Pendiente |
+| Taxímetro más preciso (velocidad Doppler, filtro de ruido y de saltos), pago por transferencia directa al conductor, motor de rutas OSRM opcional para cotizar la distancia real, y mejor ubicación del pasajero (D-49 a D-51) | Hecho; **calibrar con el piloto** y preparar OSRM en el servidor |
+| Servicios de mapas propios (PMTiles, OSRM, Photon) y prueba de direcciones | Pendiente (OSRM ya se puede conectar, ver [doc 17](17-despliegue-demo.md)) |
 | Diseño UX/UI de los flujos críticos | Pendiente |
 | Concepto legal, modelo de margen de Wompi y elección de nube | Pendiente (no es trabajo de código) |
 

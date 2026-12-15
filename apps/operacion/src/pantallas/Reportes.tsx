@@ -259,6 +259,7 @@ export function Reportes() {
                       ['Ingresos brutos', pesos(r.dinero.ingresosBrutos)],
                       ['Comisiones', pesos(r.dinero.comisiones)],
                       ['Viajes en efectivo', numero(r.dinero.viajesEfectivo)],
+                      ['Viajes por transferencia', numero(r.dinero.viajesTransferencia)],
                       ['Viajes electrónicos', numero(r.dinero.viajesElectronico)],
                     ].map(([t, v]) => (
                       <div

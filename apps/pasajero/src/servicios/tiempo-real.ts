@@ -23,6 +23,8 @@ export interface EventosServidor {
     t: number;
   }) => void;
   'viaje:mensaje': (m: Mensaje) => void;
+  /** El conductor confirmó lo que recibió en un cobro directo (efectivo o transferencia). */
+  'viaje:pago': (d: { viajeId: string; estadoPago: 'pagado' | 'fallido' }) => void;
   /** Ganaste puntos del programa de referidos (RN-152). */
   'puntos:ganados': (d: {
     puntos: number;
